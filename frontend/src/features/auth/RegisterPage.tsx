@@ -13,6 +13,7 @@ import { useAuth } from './AuthContext';
 export function RegisterPage() {
   const { user, register, loading } = useAuth();
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -26,6 +27,7 @@ export function RegisterPage() {
     setError('');
     const parsed = registerSchema.safeParse({
       username,
+      email,
       password,
       name: name.trim() || undefined,
     });
@@ -38,6 +40,7 @@ export function RegisterPage() {
     try {
       await register({
         username: parsed.data.username,
+        email: parsed.data.email,
         password: parsed.data.password,
         name: parsed.data.name,
       });
@@ -76,6 +79,18 @@ export function RegisterPage() {
           placeholder="Digite seu usuário"
           required
           error={fieldErrors.username}
+        />
+        <TextField
+          id="email"
+          label="E-mail"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          placeholder="Digite seu e-mail"
+          required
+          error={fieldErrors.email}
+          hint="Usado apenas para recuperação de senha."
         />
         <PasswordField
           id="password"
