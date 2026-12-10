@@ -120,7 +120,7 @@ export class AuthService {
 
   /**
    * Always returns the same message (anti-enumeration).
-   * When the email exists, stores a hashed OTP and attempts delivery via Resend.
+   * When the email exists, stores a hashed OTP and attempts delivery via SMTP.
    */
   async forgotPassword(dto: ForgotPasswordDto) {
     const email = normalizeEmail(dto.email);

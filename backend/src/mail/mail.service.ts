@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import nodemailer, { type Transporter } from 'nodemailer';
 import { parseNotificationEmails } from './parse-notification-emails';
 import {
   buildNewEditorRequestEmail,
@@ -19,36 +19,63 @@ export type SendPasswordResetCodeInput = PasswordResetEmailInput & {
   to: string;
 };
 
+type SmtpCredentials = {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+};
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
   constructor(private readonly config: ConfigService) {}
 
-  private mailFrom(): string {
-    return (
-      this.config.get<string>('MAIL_FROM')?.trim() ||
-      'SOST Dashboard <onboarding@resend.dev>'
-    );
+  private smtpCredentials(): SmtpCredentials | null {
+    const user = this.config.get<string>('SMTP_USER')?.trim();
+    const pass = this.config.get<string>('SMTP_PASS')?.trim();
+    if (!user || !pass) {
+      return null;
+    }
+
+    const host =
+      this.config.get<string>('SMTP_HOST')?.trim() || 'smtp.gmail.com';
+    const portRaw = this.config.get<string>('SMTP_PORT')?.trim();
+    const port = portRaw ? Number(portRaw) : 587;
+
+    return {
+      host,
+      port: Number.isFinite(port) && port > 0 ? port : 587,
+      user,
+      pass,
+    };
+  }
+
+  private mailFrom(user: string): string {
+    const configured = this.config.get<string>('MAIL_FROM')?.trim();
+    if (configured) {
+      return configured;
+    }
+    return `SOST Dashboard <${user}>`;
   }
 
   /**
    * Sends an HTML alert when a viewer requests the Editor role.
-   * No-ops when RESEND_API_KEY or ADMIN_NOTIFICATION_EMAILS are missing.
+   * No-ops when SMTP credentials or ADMIN_NOTIFICATION_EMAILS are missing.
    * Never throws — email failure must not break request creation.
    */
   async notifyNewEditorRequest(
     input: NotifyNewEditorRequestInput,
   ): Promise<void> {
-    const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
-    const from = this.mailFrom();
+    const smtp = this.smtpCredentials();
     const recipients = parseNotificationEmails(
       this.config.get<string>('ADMIN_NOTIFICATION_EMAILS'),
     );
 
-    if (!apiKey || recipients.length === 0) {
+    if (!smtp || recipients.length === 0) {
       this.logger.debug(
-        'Skipping editor-request email: RESEND_API_KEY or ADMIN_NOTIFICATION_EMAILS not configured',
+        'Skipping editor-request email: SMTP credentials or ADMIN_NOTIFICATION_EMAILS not configured',
       );
       return;
     }
@@ -56,21 +83,14 @@ export class MailService {
     const { subject, html, text } = buildNewEditorRequestEmail(input);
 
     try {
-      const resend = this.createResendClient(apiKey);
-      const { error } = await resend.emails.send({
-        from,
-        to: recipients,
+      const transporter = this.createTransporter(smtp);
+      await transporter.sendMail({
+        from: this.mailFrom(smtp.user),
+        to: recipients.join(', '),
         subject,
         html,
         text,
       });
-
-      if (error) {
-        this.logger.warn(
-          `Failed to send editor-request email (requestId=${input.requestId ?? 'n/a'}): ${error.message}`,
-        );
-        return;
-      }
 
       this.logger.log(
         `Editor-request email sent to ${recipients.length} recipient(s) (requestId=${input.requestId ?? 'n/a'})`,
@@ -85,18 +105,17 @@ export class MailService {
 
   /**
    * Sends the password-reset OTP to the account holder.
-   * Returns false when Resend is not configured or delivery fails — never throws.
+   * Returns false when SMTP is not configured or delivery fails — never throws.
    */
   async sendPasswordResetCode(
     input: SendPasswordResetCodeInput,
   ): Promise<boolean> {
-    const apiKey = this.config.get<string>('RESEND_API_KEY')?.trim();
-    const from = this.mailFrom();
+    const smtp = this.smtpCredentials();
     const to = input.to.trim();
 
-    if (!apiKey || !to) {
+    if (!smtp || !to) {
       this.logger.warn(
-        'Skipping password-reset email: RESEND_API_KEY missing or empty recipient',
+        'Skipping password-reset email: SMTP credentials missing or empty recipient',
       );
       return false;
     }
@@ -108,21 +127,14 @@ export class MailService {
     });
 
     try {
-      const resend = this.createResendClient(apiKey);
-      const { error } = await resend.emails.send({
-        from,
-        to: [to],
+      const transporter = this.createTransporter(smtp);
+      await transporter.sendMail({
+        from: this.mailFrom(smtp.user),
+        to,
         subject,
         html,
         text,
       });
-
-      if (error) {
-        this.logger.warn(
-          `Failed to send password-reset email to ${to}: ${error.message}`,
-        );
-        return false;
-      }
 
       this.logger.log(`Password-reset email sent to ${to}`);
       return true;
@@ -133,8 +145,16 @@ export class MailService {
     }
   }
 
-  /** Exposed for tests — override via prototype or spy. */
-  createResendClient(apiKey: string): Resend {
-    return new Resend(apiKey);
+  /** Exposed for tests — override via spy. */
+  createTransporter(smtp: SmtpCredentials): Transporter {
+    return nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.port === 465,
+      auth: {
+        user: smtp.user,
+        pass: smtp.pass,
+      },
+    });
   }
 }

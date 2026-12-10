@@ -26,7 +26,7 @@ Use ao criar um projeto semelhante a este.
 - [ ] Pasta `public/` com HTML mínimo (output estático)
 - [ ] Se houver pacote workspace fora do Root Directory: **vendor** no build + `includeFiles`
 - [ ] Env Production: `MONGODB_URI`, `JWT_SECRET` (URI **não** localhost)
-- [ ] Se houver alerta por e-mail: `RESEND_API_KEY`, `MAIL_FROM`, `ADMIN_NOTIFICATION_EMAILS` (lista CSV)
+- [ ] Se houver e-mail: `SMTP_USER`, `SMTP_PASS` (Gmail App Password), `MAIL_FROM`, `ADMIN_NOTIFICATION_EMAILS` (CSV)
 - [ ] Após deploy: testar `OPTIONS` e `POST` de login nos **logs da função**, não só no console do browser
 
 ## Projeto Vercel — Frontend
