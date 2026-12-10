@@ -3,8 +3,11 @@ import { AccidentType } from '@sost/shared';
 import {
   accidentFormSchema,
   editorRequestSchema,
+  forgotPasswordSchema,
   loginSchema,
+  profileSchema,
   registerSchema,
+  resetPasswordSchema,
 } from './formSchemas';
 
 describe('loginSchema', () => {
@@ -31,9 +34,10 @@ describe('loginSchema', () => {
 });
 
 describe('registerSchema', () => {
-  it('requires username min 3 and password min 6', () => {
+  it('requires username min 3, email and password min 6', () => {
     const result = registerSchema.safeParse({
       username: 'ab',
+      email: 'not-an-email',
       password: '123',
     });
     expect(result.success).toBe(false);
@@ -42,10 +46,62 @@ describe('registerSchema', () => {
   it('accepts valid register payload', () => {
     const result = registerSchema.safeParse({
       username: 'novo',
+      email: 'novo@example.com',
       password: 'senha12',
       name: 'Novo',
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe('forgotPasswordSchema', () => {
+  it('rejects invalid email', () => {
+    expect(forgotPasswordSchema.safeParse({ email: 'x' }).success).toBe(false);
+  });
+
+  it('accepts a valid email', () => {
+    expect(
+      forgotPasswordSchema.safeParse({ email: 'user@example.com' }).success,
+    ).toBe(true);
+  });
+});
+
+describe('resetPasswordSchema', () => {
+  it('requires matching passwords and a 6-digit code', () => {
+    const result = resetPasswordSchema.safeParse({
+      email: 'user@example.com',
+      code: '12',
+      newPassword: 'senha12',
+      confirmPassword: 'outra',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('accepts a valid reset payload', () => {
+    const result = resetPasswordSchema.safeParse({
+      email: 'user@example.com',
+      code: '482193',
+      newPassword: 'senha12',
+      confirmPassword: 'senha12',
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe('profileSchema', () => {
+  it('requires a valid email', () => {
+    expect(profileSchema.safeParse({ name: 'A', email: '' }).success).toBe(
+      false,
+    );
+  });
+
+  it('accepts name and email', () => {
+    expect(
+      profileSchema.safeParse({
+        name: 'Maria',
+        email: 'maria@example.com',
+      }).success,
+    ).toBe(true);
   });
 });
 
