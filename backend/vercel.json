@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "cd .. && pnpm install",
-  "buildCommand": "cd .. && pnpm --filter @sost/shared build && pnpm --filter @sost/backend build && node backend/scripts/vendor-shared-for-vercel.cjs",
+  "buildCommand": "cd .. && pnpm --filter @sost/shared build && node backend/scripts/vendor-shared-for-vercel.cjs && pnpm --filter @sost/backend build",
   "functions": {
     "api/index.js": {
       "includeFiles": "{dist/**,node_modules/@sost/shared/**}",

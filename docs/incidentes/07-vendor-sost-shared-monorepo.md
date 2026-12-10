@@ -11,7 +11,7 @@ Com Root Directory = `backend`, o deploy da Vercel **não inclui** a pasta irmã
 ## Correção neste repo
 
 - Script [`backend/scripts/vendor-shared-for-vercel.cjs`](../../backend/scripts/vendor-shared-for-vercel.cjs): copia o build de `@sost/shared` para dentro de `backend/node_modules/@sost/shared` (materializado).
-- `build` da API na Vercel chama o vendor após `pnpm --filter @sost/shared build` e o build do backend.
+- `build` da API na Vercel: `shared build` → **vendor** → `backend build`. O vendor precisa rodar **antes** do `tsc` do backend: com cache da Vercel, `backend/node_modules/@sost/shared` pode ser uma cópia antiga e o TypeScript resolve tipos dela (ex.: `ActivityAction.UserEmailChange` inexistente).
 - [`backend/vercel.json`](../../backend/vercel.json): `includeFiles` com `node_modules/@sost/shared/**` (além de `dist/**`).
 
 ## Como evitar no próximo projeto

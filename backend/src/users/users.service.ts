@@ -95,18 +95,39 @@ export class UsersService {
     }
 
     if (input.email !== undefined) {
-      const email = normalizeEmail(input.email);
-      const taken = await this.userModel
-        .findOne({ email, _id: { $ne: user._id } })
-        .exec();
-      if (taken) {
-        throw new ConflictException('E-mail já está em uso');
-      }
-      user.email = email;
+      await this.applyEmail(user, input.email);
     }
 
     await user.save();
     return user;
+  }
+
+  /**
+   * Admin (or self via updateProfile) sets a unique email on a user.
+   * Returns the saved user; does not log activity — callers decide.
+   */
+  async updateEmail(userId: string, email: string) {
+    const user = await this.findById(userId);
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    await this.applyEmail(user, email);
+    await user.save();
+    return user;
+  }
+
+  private async applyEmail(
+    user: UserDocument,
+    rawEmail: string,
+  ): Promise<void> {
+    const email = normalizeEmail(rawEmail);
+    const taken = await this.userModel
+      .findOne({ email, _id: { $ne: user._id } })
+      .exec();
+    if (taken) {
+      throw new ConflictException('E-mail já está em uso');
+    }
+    user.email = email;
   }
 
   async setPasswordReset(userId: string, fields: PasswordResetFields) {
