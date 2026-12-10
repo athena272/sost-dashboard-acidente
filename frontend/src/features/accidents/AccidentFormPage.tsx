@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { ClipboardPen, FilePlus, FileText } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { acronymLabel } from "@sost/shared";
+import { ButtonSpinner } from "../../components/feedback/ButtonSpinner";
+import { LoadingMessage } from "../../components/feedback/LoadingMessage";
+import { useToast } from "../../components/feedback/ToastContext";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { api } from "../../lib/api";
 import { useAuth } from "../auth/AuthContext";
@@ -20,6 +23,7 @@ export function AccidentFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const toast = useToast();
   const { canWriteAccidents } = useAuth();
   const readOnly = isEdit && !canWriteAccidents;
   const [form, setForm] = useState<AccidentFormValues>(emptyForm());
@@ -32,8 +36,14 @@ export function AccidentFormPage() {
     if (!id) return;
     api<Accident>(`/accidents/${id}`)
       .then((accident) => setForm(accidentToForm(accident)))
-      .catch((err) => setError(err instanceof Error ? err.message : "Erro"))
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : "Erro";
+        setError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
+    // toast is stable from ToastProvider
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   async function onSubmit(event: FormEvent) {
@@ -63,13 +73,13 @@ export function AccidentFormPage() {
       }
       navigate("/accidents");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Falha ao salvar");
+      toast.error(err instanceof Error ? err.message : "Falha ao salvar");
     } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return <p className="muted">Carregando…</p>;
+  if (loading) return <LoadingMessage />;
 
   const formIcon = readOnly ? FileText : isEdit ? ClipboardPen : FilePlus;
 
@@ -102,8 +112,13 @@ export function AccidentFormPage() {
       {error ? <p className="error">{error}</p> : null}
       <div className="actions">
         {readOnly ? null : (
-          <button className="btn" type="submit" disabled={saving}>
-            {saving ? "Salvando…" : "Salvar"}
+          <button
+            className="btn"
+            type="submit"
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? <ButtonSpinner label="Salvando…" /> : "Salvar"}
           </button>
         )}
         <Link className="btn secondary" to="/accidents">
