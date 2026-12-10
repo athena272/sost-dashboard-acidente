@@ -8,7 +8,7 @@ import {
   UserRole,
 } from '@sost/shared';
 import { User } from 'lucide-react';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { TextAreaField } from '../../components/forms/TextAreaField';
 import { TextField } from '../../components/forms/TextField';
@@ -71,6 +71,15 @@ export function ProfilePage() {
   }, [user?.name, user?.email]);
 
   if (!user) return null;
+
+  const busy = saving || savingRequest || cancelling;
+  const overlayMessage = cancelling
+    ? 'Cancelando…'
+    : savingRequest
+      ? pending
+        ? 'Salvando…'
+        : 'Enviando…'
+      : 'Salvando…';
 
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault();
@@ -223,13 +232,8 @@ export function ProfilePage() {
               : 'Cadastre um e-mail para poder recuperar a senha.'
           }
         />
-        <button
-          className="btn"
-          type="submit"
-          disabled={saving}
-          aria-busy={saving}
-        >
-          {saving ? <ButtonSpinner label="Salvando…" /> : 'Salvar perfil'}
+        <button className="btn" type="submit" disabled={busy}>
+          Salvar perfil
         </button>
       </form>
 
@@ -286,28 +290,18 @@ export function ProfilePage() {
                 <button
                   className="btn"
                   type="button"
-                  disabled={savingRequest || cancelling}
-                  aria-busy={savingRequest}
+                  disabled={busy}
                   onClick={() => void savePendingRequest()}
                 >
-                  {savingRequest ? (
-                    <ButtonSpinner label="Salvando…" />
-                  ) : (
-                    'Salvar alterações'
-                  )}
+                  Salvar alterações
                 </button>
                 <button
                   className="btn secondary"
                   type="button"
-                  disabled={savingRequest || cancelling}
-                  aria-busy={cancelling}
+                  disabled={busy}
                   onClick={() => void cancelPending()}
                 >
-                  {cancelling ? (
-                    <ButtonSpinner label="Cancelando…" />
-                  ) : (
-                    'Cancelar solicitação'
-                  )}
+                  Cancelar solicitação
                 </button>
               </div>
             </div>
@@ -335,15 +329,10 @@ export function ProfilePage() {
               <button
                 className="btn"
                 type="button"
-                disabled={savingRequest}
-                aria-busy={savingRequest}
+                disabled={busy}
                 onClick={() => void requestEditor()}
               >
-                {savingRequest ? (
-                  <ButtonSpinner label="Enviando…" />
-                ) : (
-                  'Solicitar perfil de Editor de registros'
-                )}
+                Solicitar perfil de Editor de registros
               </button>
             </div>
           )}
@@ -379,6 +368,8 @@ export function ProfilePage() {
           </div>
         </div>
       ) : null}
+
+      <LoadingOverlay open={busy} message={overlayMessage} />
     </div>
   );
 }

@@ -7,7 +7,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { TextField } from '../../components/forms/TextField';
@@ -124,20 +124,9 @@ export function ResetPasswordPage() {
           required
           error={fieldErrors.confirmPassword}
         />
-        <button
-          className="btn"
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <ButtonSpinner label="Salvando…" />
-          ) : (
-            <>
-              <ShieldCheck size={16} strokeWidth={2} aria-hidden />
-              Redefinir senha
-            </>
-          )}
+        <button className="btn" type="submit" disabled={submitting}>
+          <ShieldCheck size={16} strokeWidth={2} aria-hidden />
+          Redefinir senha
         </button>
         <p className="muted">
           Não recebeu o código?{' '}
@@ -147,6 +136,7 @@ export function ResetPasswordPage() {
           <Link to="/login">Voltar ao login</Link>
         </p>
       </form>
+      <LoadingOverlay open={submitting} message="Salvando…" />
     </AuthLayout>
   );
 }

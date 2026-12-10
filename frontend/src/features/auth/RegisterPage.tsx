@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { acronymLabel, ROLE_DESCRIPTIONS, ROLE_LABELS, UserRole } from '@sost/shared';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { TextField } from '../../components/forms/TextField';
@@ -108,25 +108,15 @@ export function RegisterPage() {
           {ROLE_LABELS[UserRole.Editor]} se precisar cadastrar ou alterar{' '}
           {acronymLabel('CAT')}.
         </p>
-        <button
-          className="btn"
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <ButtonSpinner label="Cadastrando…" />
-          ) : (
-            <>
-              <UserPlus size={16} strokeWidth={2} aria-hidden />
-              Cadastrar
-            </>
-          )}
+        <button className="btn" type="submit" disabled={submitting}>
+          <UserPlus size={16} strokeWidth={2} aria-hidden />
+          Cadastrar
         </button>
         <p className="muted">
           Já tem conta? <Link to="/login">Entrar</Link>
         </p>
       </form>
+      <LoadingOverlay open={submitting} message="Cadastrando…" />
     </AuthLayout>
   );
 }

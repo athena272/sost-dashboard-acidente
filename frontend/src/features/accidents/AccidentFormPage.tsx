@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { ClipboardPen, FilePlus, FileText } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { acronymLabel } from "@sost/shared";
-import { ButtonSpinner } from "../../components/feedback/ButtonSpinner";
 import { LoadingMessage } from "../../components/feedback/LoadingMessage";
+import { LoadingOverlay } from "../../components/feedback/LoadingOverlay";
 import { useToast } from "../../components/feedback/ToastContext";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { api } from "../../lib/api";
@@ -112,19 +112,15 @@ export function AccidentFormPage() {
       {error ? <p className="error">{error}</p> : null}
       <div className="actions">
         {readOnly ? null : (
-          <button
-            className="btn"
-            type="submit"
-            disabled={saving}
-            aria-busy={saving}
-          >
-            {saving ? <ButtonSpinner label="Salvando…" /> : "Salvar"}
+          <button className="btn" type="submit" disabled={saving}>
+            Salvar
           </button>
         )}
         <Link className="btn secondary" to="/accidents">
           {readOnly ? "Voltar" : "Cancelar"}
         </Link>
       </div>
+      <LoadingOverlay open={saving} message="Salvando…" />
     </form>
   );
 }

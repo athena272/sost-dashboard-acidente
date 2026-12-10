@@ -6,8 +6,8 @@ import {
   UserRole,
 } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
 import { LoadingMessage } from '../../components/feedback/LoadingMessage';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { SearchField } from '../../components/forms/SearchField';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -251,30 +251,20 @@ export function UsersPage() {
                         <button
                           className="btn secondary"
                           type="button"
-                          disabled={updatingId === id}
-                          aria-busy={updatingId === id}
+                          disabled={Boolean(updatingId)}
                           onClick={() => void changeRole(item, UserRole.Editor)}
                         >
-                          {updatingId === id ? (
-                            <ButtonSpinner label="Atualizando…" />
-                          ) : (
-                            'Tornar Editor de registros'
-                          )}
+                          Tornar Editor de registros
                         </button>
                       ) : null}
                       {item.role === UserRole.Editor ? (
                         <button
                           className="btn secondary"
                           type="button"
-                          disabled={updatingId === id}
-                          aria-busy={updatingId === id}
+                          disabled={Boolean(updatingId)}
                           onClick={() => void changeRole(item, UserRole.Viewer)}
                         >
-                          {updatingId === id ? (
-                            <ButtonSpinner label="Atualizando…" />
-                          ) : (
-                            'Tornar Visualizador'
-                          )}
+                          Tornar Visualizador
                         </button>
                       ) : null}
                     </td>
@@ -292,6 +282,8 @@ export function UsersPage() {
           />
         </div>
       ) : null}
+
+      <LoadingOverlay open={Boolean(updatingId)} message="Atualizando…" />
     </div>
   );
 }

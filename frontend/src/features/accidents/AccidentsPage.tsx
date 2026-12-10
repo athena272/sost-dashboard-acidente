@@ -3,8 +3,8 @@ import { ClipboardList, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { acronymLabel } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
 import { LoadingMessage } from '../../components/feedback/LoadingMessage';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { SearchField } from '../../components/forms/SearchField';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -272,15 +272,10 @@ export function AccidentsPage() {
                         <button
                           className="btn danger"
                           type="button"
-                          disabled={deletingId === item._id}
-                          aria-busy={deletingId === item._id}
+                          disabled={Boolean(deletingId)}
                           onClick={() => void onDelete(item._id)}
                         >
-                          {deletingId === item._id ? (
-                            <ButtonSpinner label="Excluindo…" />
-                          ) : (
-                            'Excluir'
-                          )}
+                          Excluir
                         </button>
                       ) : null}
                     </div>
@@ -298,6 +293,8 @@ export function AccidentsPage() {
           />
         </div>
       ) : null}
+
+      <LoadingOverlay open={Boolean(deletingId)} message="Excluindo…" />
     </div>
   );
 }

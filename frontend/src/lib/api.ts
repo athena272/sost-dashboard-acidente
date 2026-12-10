@@ -18,6 +18,21 @@ export function setToken(token: string | null) {
   else localStorage.removeItem('sost_token');
 }
 
+const NETWORK_ERROR_MESSAGE =
+  'Não foi possível conectar ao servidor. Verifique se a API está no ar e tente novamente.';
+
+function isNetworkError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const message = err.message.toLowerCase();
+  return (
+    err.name === 'TypeError' ||
+    message.includes('failed to fetch') ||
+    message.includes('networkerror') ||
+    message.includes('load failed') ||
+    message.includes('network request failed')
+  );
+}
+
 export async function api<T>(
   path: string,
   options: RequestInit = {},
@@ -29,10 +44,18 @@ export async function api<T>(
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch (err) {
+    if (isNetworkError(err)) {
+      throw new ApiError(NETWORK_ERROR_MESSAGE, 0);
+    }
+    throw err;
+  }
 
   if (!response.ok) {
     let message = `Erro ${response.status}`;
