@@ -74,10 +74,9 @@ describe('EditorRequestsService', () => {
       'preciso cadastrar',
     );
 
-    expect(usersService.updateProfile).toHaveBeenCalledWith(
-      USER_ID,
-      'Maria Silva',
-    );
+    expect(usersService.updateProfile).toHaveBeenCalledWith(USER_ID, {
+      name: 'Maria Silva',
+    });
     expect(requestModel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         username: 'viewer',
@@ -106,10 +105,9 @@ describe('EditorRequestsService', () => {
       'mensagem nova',
     );
 
-    expect(usersService.updateProfile).toHaveBeenCalledWith(
-      USER_ID,
-      'Nome Corrigido',
-    );
+    expect(usersService.updateProfile).toHaveBeenCalledWith(USER_ID, {
+      name: 'Nome Corrigido',
+    });
     expect(result.message).toBe('mensagem nova');
     expect(save).toHaveBeenCalled();
   });
