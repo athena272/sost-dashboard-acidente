@@ -7,8 +7,8 @@ import {
   UserRole,
 } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
 import { LoadingMessage } from '../../components/feedback/LoadingMessage';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { api } from '../../lib/api';
@@ -173,33 +173,18 @@ export function AdminRequestsPage() {
                       <button
                         className="btn"
                         type="button"
-                        disabled={acting?.id === item._id}
-                        aria-busy={
-                          acting?.id === item._id && acting.kind === 'approve'
-                        }
+                        disabled={Boolean(acting)}
                         onClick={() => void approve(item._id)}
                       >
-                        {acting?.id === item._id &&
-                        acting.kind === 'approve' ? (
-                          <ButtonSpinner label="Aprovando…" />
-                        ) : (
-                          'Aprovar'
-                        )}
+                        Aprovar
                       </button>
                       <button
                         className="btn danger"
                         type="button"
-                        disabled={acting?.id === item._id}
-                        aria-busy={
-                          acting?.id === item._id && acting.kind === 'reject'
-                        }
+                        disabled={Boolean(acting)}
                         onClick={() => void reject(item._id)}
                       >
-                        {acting?.id === item._id && acting.kind === 'reject' ? (
-                          <ButtonSpinner label="Rejeitando…" />
-                        ) : (
-                          'Rejeitar'
-                        )}
+                        Rejeitar
                       </button>
                     </div>
                   ) : null}
@@ -212,6 +197,13 @@ export function AdminRequestsPage() {
           <p className="muted">Nenhuma solicitação neste filtro.</p>
         ) : null}
       </div>
+
+      <LoadingOverlay
+        open={Boolean(acting)}
+        message={
+          acting?.kind === 'reject' ? 'Rejeitando…' : 'Aprovando…'
+        }
+      />
     </div>
   );
 }
