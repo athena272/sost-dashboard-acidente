@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { LogIn } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { acronymLabel } from '@sost/shared';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { TextField } from '../../components/forms/TextField';
@@ -73,25 +73,15 @@ export function LoginPage() {
         <p className="muted">
           <Link to="/forgot-password">Esqueceu a senha? Clique aqui</Link>
         </p>
-        <button
-          className="btn"
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <ButtonSpinner label="Entrando…" />
-          ) : (
-            <>
-              <LogIn size={16} strokeWidth={2} aria-hidden />
-              Entrar
-            </>
-          )}
+        <button className="btn" type="submit" disabled={submitting}>
+          <LogIn size={16} strokeWidth={2} aria-hidden />
+          Entrar
         </button>
         <p className="muted">
           Ainda não tem conta? <Link to="/register">Cadastre-se</Link>
         </p>
       </form>
+      <LoadingOverlay open={submitting} message="Entrando…" />
     </AuthLayout>
   );
 }

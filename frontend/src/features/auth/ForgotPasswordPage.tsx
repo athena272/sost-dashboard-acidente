@@ -2,7 +2,7 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { TextField } from '../../components/forms/TextField';
 import { api } from '../../lib/api';
@@ -70,25 +70,15 @@ export function ForgotPasswordPage() {
           required
           error={fieldErrors.email}
         />
-        <button
-          className="btn"
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-        >
-          {submitting ? (
-            <ButtonSpinner label="Enviando…" />
-          ) : (
-            <>
-              <KeyRound size={16} strokeWidth={2} aria-hidden />
-              Enviar código
-            </>
-          )}
+        <button className="btn" type="submit" disabled={submitting}>
+          <KeyRound size={16} strokeWidth={2} aria-hidden />
+          Enviar código
         </button>
         <p className="muted">
           Lembrou a senha? <Link to="/login">Entrar</Link>
         </p>
       </form>
+      <LoadingOverlay open={submitting} message="Enviando…" />
     </AuthLayout>
   );
 }
