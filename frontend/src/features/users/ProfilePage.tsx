@@ -26,6 +26,7 @@ type EditorRequest = {
 export function ProfilePage() {
   const { user, refreshMe } = useAuth();
   const [name, setName] = useState(user?.name ?? '');
+  const [email, setEmail] = useState(user?.email ?? '');
   const [requestName, setRequestName] = useState(user?.name ?? '');
   const [message, setMessage] = useState('');
   const [requestErrors, setRequestErrors] = useState<Record<string, string>>(
@@ -59,8 +60,9 @@ export function ProfilePage() {
 
   useEffect(() => {
     setName(user?.name ?? '');
+    setEmail(user?.email ?? '');
     setRequestName(user?.name ?? '');
-  }, [user?.name]);
+  }, [user?.name, user?.email]);
 
   if (!user) return null;
 
@@ -68,7 +70,7 @@ export function ProfilePage() {
     event.preventDefault();
     setError('');
     setInfo('');
-    const parsed = profileSchema.safeParse({ name });
+    const parsed = profileSchema.safeParse({ name, email });
     if (!parsed.success) {
       setFieldErrors(getZodFieldErrors(parsed.error));
       return;
@@ -78,7 +80,10 @@ export function ProfilePage() {
     try {
       await api('/users/me', {
         method: 'PATCH',
-        body: JSON.stringify({ name: parsed.data.name }),
+        body: JSON.stringify({
+          name: parsed.data.name,
+          email: parsed.data.email,
+        }),
       });
       await refreshMe();
       setInfo('Perfil atualizado.');
@@ -194,6 +199,22 @@ export function ProfilePage() {
           onChange={setName}
           placeholder="Digite seu nome completo"
           error={fieldErrors.name}
+        />
+        <TextField
+          id="profile-email"
+          label="E-mail"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          autoComplete="email"
+          placeholder="Digite seu e-mail"
+          required
+          error={fieldErrors.email}
+          hint={
+            user.email
+              ? 'Usado para recuperação de senha.'
+              : 'Cadastre um e-mail para poder recuperar a senha.'
+          }
         />
         <button className="btn" type="submit" disabled={saving}>
           {saving ? 'Salvando…' : 'Salvar perfil'}

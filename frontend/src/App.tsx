@@ -11,8 +11,10 @@ import {
 import { lazyPage } from "./components/routing/lazyPage";
 import { api } from "./lib/api";
 import { useAuth } from "./features/auth/AuthContext";
+import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
+import { ResetPasswordPage } from "./features/auth/ResetPasswordPage";
 
 /** Telas autenticadas: cada uma vira um arquivo próprio, renderizado sob o `LazyRouteBoundary` do `ProtectedLayout`. */
 const DashboardPage = lazyPage(authenticatedPageLoaders["/"], "DashboardPage");
@@ -111,6 +113,8 @@ export function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<ProtectedLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="accidents" element={<AccidentsPage />} />
