@@ -6,6 +6,9 @@ import {
   UserRole,
 } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
+import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingMessage } from '../../components/feedback/LoadingMessage';
+import { useToast } from '../../components/feedback/ToastContext';
 import { SearchField } from '../../components/forms/SearchField';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PaginationBar } from '../../components/pagination/PaginationBar';
@@ -34,6 +37,7 @@ type ListResponse = {
 };
 
 export function UsersPage() {
+  const toast = useToast();
   const [data, setData] = useState<ListResponse | null>(null);
   const [q, setQ] = useState(DEFAULT_USERS_LIST_FILTERS.q);
   const [role, setRole] = useState(DEFAULT_USERS_LIST_FILTERS.role);
@@ -48,6 +52,7 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   async function load(
     nextPage = page,
@@ -94,11 +99,23 @@ export function UsersPage() {
     const id = user.id ?? user._id;
     if (!id) return;
     if (!confirm(`Alterar ${user.username} para ${ROLE_LABELS[nextRole]}?`)) return;
-    await api(`/users/${id}/role`, {
-      method: 'PATCH',
-      body: JSON.stringify({ role: nextRole }),
-    });
-    await load(page);
+    setUpdatingId(id);
+    try {
+      await api(`/users/${id}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role: nextRole }),
+      });
+      await load(page);
+      toast.success(
+        `Perfil de ${user.username} alterado para ${ROLE_LABELS[nextRole]}.`,
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Falha ao alterar perfil',
+      );
+    } finally {
+      setUpdatingId(null);
+    }
   }
 
   return (
@@ -192,7 +209,7 @@ export function UsersPage() {
       </div>
 
       {error ? <p className="error">{error}</p> : null}
-      {loading ? <p className="muted">Carregando…</p> : null}
+      {loading ? <LoadingMessage /> : null}
 
       {data ? (
         <div className="card table-wrap">
@@ -234,18 +251,30 @@ export function UsersPage() {
                         <button
                           className="btn secondary"
                           type="button"
+                          disabled={updatingId === id}
+                          aria-busy={updatingId === id}
                           onClick={() => void changeRole(item, UserRole.Editor)}
                         >
-                          Tornar Editor de registros
+                          {updatingId === id ? (
+                            <ButtonSpinner label="Atualizando…" />
+                          ) : (
+                            'Tornar Editor de registros'
+                          )}
                         </button>
                       ) : null}
                       {item.role === UserRole.Editor ? (
                         <button
                           className="btn secondary"
                           type="button"
+                          disabled={updatingId === id}
+                          aria-busy={updatingId === id}
                           onClick={() => void changeRole(item, UserRole.Viewer)}
                         >
-                          Tornar Visualizador
+                          {updatingId === id ? (
+                            <ButtonSpinner label="Atualizando…" />
+                          ) : (
+                            'Tornar Visualizador'
+                          )}
                         </button>
                       ) : null}
                     </td>
