@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AccidentType } from '@sost/shared';
 import {
   accidentFormSchema,
+  adminUserEmailSchema,
   editorRequestSchema,
   forgotPasswordSchema,
   loginSchema,
@@ -62,6 +63,18 @@ describe('forgotPasswordSchema', () => {
   it('accepts a valid email', () => {
     expect(
       forgotPasswordSchema.safeParse({ email: 'user@example.com' }).success,
+    ).toBe(true);
+  });
+});
+
+describe('adminUserEmailSchema', () => {
+  it('rejects empty email', () => {
+    expect(adminUserEmailSchema.safeParse({ email: '' }).success).toBe(false);
+  });
+
+  it('accepts a valid email', () => {
+    expect(
+      adminUserEmailSchema.safeParse({ email: 'admin@example.com' }).success,
     ).toBe(true);
   });
 });

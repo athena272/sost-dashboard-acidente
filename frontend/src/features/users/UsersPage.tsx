@@ -1,3 +1,4 @@
+import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
 import {
@@ -10,10 +11,13 @@ import { LoadingMessage } from '../../components/feedback/LoadingMessage';
 import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
 import { SearchField } from '../../components/forms/SearchField';
+import { TextField } from '../../components/forms/TextField';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PaginationBar } from '../../components/pagination/PaginationBar';
 import { PaginationSummary } from '../../components/pagination/PaginationSummary';
 import { api } from '../../lib/api';
+import { getZodFieldErrors } from '../../lib/formErrors';
+import { adminUserEmailSchema } from '../../lib/formSchemas';
 import {
   DEFAULT_USERS_LIST_FILTERS,
   buildUsersListParams,
@@ -26,6 +30,7 @@ type UserItem = {
   username: string;
   role: UserRole;
   name?: string;
+  email?: string;
   createdAt?: string;
 };
 
@@ -53,6 +58,12 @@ export function UsersPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [emailTarget, setEmailTarget] = useState<UserItem | null>(null);
+  const [emailDraft, setEmailDraft] = useState('');
+  const [emailFieldErrors, setEmailFieldErrors] = useState<
+    Record<string, string>
+  >({});
+  const [savingEmail, setSavingEmail] = useState(false);
 
   async function load(
     nextPage = page,
@@ -95,6 +106,19 @@ export function UsersPage() {
     void load(1, DEFAULT_USERS_LIST_FILTERS);
   }
 
+  function openEmailDialog(user: UserItem) {
+    setEmailTarget(user);
+    setEmailDraft(user.email ?? '');
+    setEmailFieldErrors({});
+  }
+
+  function closeEmailDialog() {
+    if (savingEmail) return;
+    setEmailTarget(null);
+    setEmailDraft('');
+    setEmailFieldErrors({});
+  }
+
   async function changeRole(user: UserItem, nextRole: UserRole) {
     const id = user.id ?? user._id;
     if (!id) return;
@@ -118,6 +142,44 @@ export function UsersPage() {
     }
   }
 
+  async function saveUserEmail(event: FormEvent) {
+    event.preventDefault();
+    if (!emailTarget) return;
+    const id = emailTarget.id ?? emailTarget._id;
+    if (!id) return;
+
+    const parsed = adminUserEmailSchema.safeParse({ email: emailDraft });
+    if (!parsed.success) {
+      setEmailFieldErrors(getZodFieldErrors(parsed.error));
+      return;
+    }
+    setEmailFieldErrors({});
+    setSavingEmail(true);
+    try {
+      await api(`/users/${id}/email`, {
+        method: 'PATCH',
+        body: JSON.stringify({ email: parsed.data.email }),
+      });
+      await load(page);
+      toast.success(
+        emailTarget.email
+          ? `E-mail de ${emailTarget.username} atualizado.`
+          : `E-mail de ${emailTarget.username} cadastrado.`,
+      );
+      setEmailTarget(null);
+      setEmailDraft('');
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Falha ao salvar e-mail',
+      );
+    } finally {
+      setSavingEmail(false);
+    }
+  }
+
+  const busy = Boolean(updatingId) || savingEmail;
+  const overlayMessage = savingEmail ? 'Salvando e-mail…' : 'Atualizando…';
+
   return (
     <div className="stack">
       <PageHeader
@@ -126,7 +188,7 @@ export function UsersPage() {
         description={
           <p className="muted">
             Busque e gerencie perfis Visualizador e Editor de registros. O Administrador não pode ser
-            rebaixado por esta tela.
+            rebaixado por esta tela. Cadastre ou altere e-mails para recuperação de senha.
           </p>
         }
       />
@@ -139,8 +201,8 @@ export function UsersPage() {
               id="users-search"
               value={q}
               onChange={setQ}
-              placeholder="Digite o usuário ou o nome"
-              aria-label="Buscar por usuário ou nome"
+              placeholder="Digite o usuário, o nome ou o e-mail"
+              aria-label="Buscar por usuário, nome ou e-mail"
             />
           </div>
         </div>
@@ -225,6 +287,7 @@ export function UsersPage() {
               <tr>
                 <th>Usuário</th>
                 <th>Nome</th>
+                <th>E-mail</th>
                 <th>Perfil</th>
                 <th>Criado em</th>
                 <th></th>
@@ -237,6 +300,7 @@ export function UsersPage() {
                   <tr key={id}>
                     <td>{item.username}</td>
                     <td>{item.name ?? '—'}</td>
+                    <td>{item.email ?? '—'}</td>
                     <td>
                       <strong>{ROLE_LABELS[item.role]}</strong>
                       <div className="muted">{ROLE_DESCRIPTIONS[item.role]}</div>
@@ -247,26 +311,40 @@ export function UsersPage() {
                         : '—'}
                     </td>
                     <td>
-                      {item.role === UserRole.Viewer ? (
+                      <div className="actions">
                         <button
                           className="btn secondary"
                           type="button"
-                          disabled={Boolean(updatingId)}
-                          onClick={() => void changeRole(item, UserRole.Editor)}
+                          disabled={busy}
+                          onClick={() => openEmailDialog(item)}
                         >
-                          Tornar Editor de registros
+                          Definir e-mail
                         </button>
-                      ) : null}
-                      {item.role === UserRole.Editor ? (
-                        <button
-                          className="btn secondary"
-                          type="button"
-                          disabled={Boolean(updatingId)}
-                          onClick={() => void changeRole(item, UserRole.Viewer)}
-                        >
-                          Tornar Visualizador
-                        </button>
-                      ) : null}
+                        {item.role === UserRole.Viewer ? (
+                          <button
+                            className="btn secondary"
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void changeRole(item, UserRole.Editor)
+                            }
+                          >
+                            Tornar Editor de registros
+                          </button>
+                        ) : null}
+                        {item.role === UserRole.Editor ? (
+                          <button
+                            className="btn secondary"
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              void changeRole(item, UserRole.Viewer)
+                            }
+                          >
+                            Tornar Visualizador
+                          </button>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -283,7 +361,68 @@ export function UsersPage() {
         </div>
       ) : null}
 
-      <LoadingOverlay open={Boolean(updatingId)} message="Atualizando…" />
+      {emailTarget ? (
+        <div
+          className="dialog-backdrop"
+          role="presentation"
+          onClick={closeEmailDialog}
+        >
+          <div
+            className="dialog card stack"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="define-email-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="dialog-header">
+              <div>
+                <h2 id="define-email-title">Definir e-mail</h2>
+                <p className="muted">
+                  Usuário <strong>{emailTarget.username}</strong>
+                  {emailTarget.name ? ` (${emailTarget.name})` : ''}. O e-mail é
+                  usado na recuperação de senha.
+                </p>
+              </div>
+              <button
+                className="btn secondary"
+                type="button"
+                disabled={savingEmail}
+                onClick={closeEmailDialog}
+              >
+                Fechar
+              </button>
+            </div>
+            <form className="stack" onSubmit={(e) => void saveUserEmail(e)} noValidate>
+              <TextField
+                id="admin-user-email"
+                label="E-mail"
+                type="email"
+                value={emailDraft}
+                onChange={setEmailDraft}
+                autoComplete="email"
+                placeholder="Digite o e-mail do usuário"
+                required
+                error={emailFieldErrors.email}
+              />
+              <div className="actions">
+                <button className="btn" type="submit" disabled={savingEmail}>
+                  Salvar e-mail
+                </button>
+                <button
+                  className="btn secondary"
+                  type="button"
+                  disabled={savingEmail}
+                  onClick={closeEmailDialog}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      <LoadingOverlay open={busy} message={overlayMessage} />
     </div>
   );
 }
