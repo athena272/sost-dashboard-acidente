@@ -69,6 +69,9 @@ export function LoginPage() {
           required
           error={fieldErrors.password}
         />
+        <p className="muted">
+          <Link to="/forgot-password">Esqueci a senha</Link>
+        </p>
         {error ? <p className="error">{error}</p> : null}
         <button className="btn" type="submit" disabled={submitting}>
           {submitting ? (
