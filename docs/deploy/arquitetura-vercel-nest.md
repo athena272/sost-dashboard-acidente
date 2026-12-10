@@ -29,7 +29,7 @@ flowchart LR
 
 1. [`backend/vercel.json`](../../backend/vercel.json): rewrite `/(.*)` → `/api`, função `api/index.js`, `includeFiles` com `dist/**` e `@sost/shared` vendored.
 2. [`backend/api/index.js`](../../backend/api/index.js): JS puro; `require('reflect-metadata')` e depois `require('../dist/serverless')`.
-3. Build: `pnpm --filter @sost/shared build` + `pnpm --filter @sost/backend build` + [`vendor-shared-for-vercel.cjs`](../../backend/scripts/vendor-shared-for-vercel.cjs).
+3. Build: `pnpm --filter @sost/shared build` → [`vendor-shared-for-vercel.cjs`](../../backend/scripts/vendor-shared-for-vercel.cjs) → `pnpm --filter @sost/backend build` (vendor antes do `tsc` do backend para não tipar contra cópia cacheada antiga).
 4. [`backend/public/index.html`](../../backend/public/index.html): output estático mínimo exigido sem framework (não é a UI do produto).
 
 ## Variáveis (API)
