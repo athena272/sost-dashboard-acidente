@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,13 +8,27 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, SortOrder } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import { UserRole } from '@sost/shared';
+import { normalizeEmail } from '../auth/password-reset.util';
 import { User, UserDocument } from './user.schema';
 
 export type CreateUserInput = {
   username: string;
   password: string;
   role: UserRole;
+  email?: string;
   name?: string;
+};
+
+export type UpdateProfileInput = {
+  name?: string;
+  email?: string;
+};
+
+export type PasswordResetFields = {
+  passwordResetCodeHash: string;
+  passwordResetExpiresAt: Date;
+  passwordResetAttempts: number;
+  passwordResetSentAt: Date;
 };
 
 export type QueryUsersInput = {
@@ -32,6 +47,7 @@ type PublicUserSource = {
   _id?: { toString(): string };
   username: string;
   role: UserRole;
+  email?: string;
   name?: string;
   createdAt?: Date;
 };
@@ -44,15 +60,21 @@ export class UsersService {
     return this.userModel.findOne({ username: username.toLowerCase() }).exec();
   }
 
+  findByEmail(email: string) {
+    return this.userModel.findOne({ email: normalizeEmail(email) }).exec();
+  }
+
   findById(id: string) {
     return this.userModel.findById(id).exec();
   }
 
   async create(input: CreateUserInput) {
     const passwordHash = await bcrypt.hash(input.password, 10);
+    const email = input.email ? normalizeEmail(input.email) : undefined;
     return this.userModel.create({
       username: input.username.toLowerCase(),
       passwordHash,
+      email,
       role: input.role,
       name: input.name?.trim() || undefined,
     });
@@ -62,11 +84,82 @@ export class UsersService {
     return this.userModel.countDocuments().exec();
   }
 
-  async updateProfile(userId: string, name?: string) {
+  async updateProfile(userId: string, input: UpdateProfileInput) {
+    const user = await this.findById(userId);
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+
+    if (input.name !== undefined) {
+      user.name = input.name.trim() || undefined;
+    }
+
+    if (input.email !== undefined) {
+      const email = normalizeEmail(input.email);
+      const taken = await this.userModel
+        .findOne({ email, _id: { $ne: user._id } })
+        .exec();
+      if (taken) {
+        throw new ConflictException('E-mail já está em uso');
+      }
+      user.email = email;
+    }
+
+    await user.save();
+    return user;
+  }
+
+  async setPasswordReset(userId: string, fields: PasswordResetFields) {
+    const user = await this.userModel
+      .findByIdAndUpdate(userId, { $set: fields }, { new: true })
+      .exec();
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    return user;
+  }
+
+  async clearPasswordReset(userId: string) {
+    await this.userModel
+      .findByIdAndUpdate(userId, {
+        $unset: {
+          passwordResetCodeHash: 1,
+          passwordResetExpiresAt: 1,
+          passwordResetAttempts: 1,
+          passwordResetSentAt: 1,
+        },
+      })
+      .exec();
+  }
+
+  async incrementPasswordResetAttempts(userId: string) {
     const user = await this.userModel
       .findByIdAndUpdate(
         userId,
-        { name: name?.trim() || undefined },
+        { $inc: { passwordResetAttempts: 1 } },
+        { new: true },
+      )
+      .exec();
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    return user;
+  }
+
+  async updatePassword(userId: string, newPassword: string) {
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const user = await this.userModel
+      .findByIdAndUpdate(
+        userId,
+        {
+          $set: { passwordHash },
+          $unset: {
+            passwordResetCodeHash: 1,
+            passwordResetExpiresAt: 1,
+            passwordResetAttempts: 1,
+            passwordResetSentAt: 1,
+          },
+        },
         { new: true },
       )
       .exec();
@@ -104,7 +197,7 @@ export class UsersService {
     }
     if (query.q?.trim()) {
       const regex = new RegExp(query.q.trim(), 'i');
-      filter.$or = [{ username: regex }, { name: regex }];
+      filter.$or = [{ username: regex }, { name: regex }, { email: regex }];
     }
     if (query.createdFrom || query.createdTo) {
       filter.createdAt = {};
@@ -123,7 +216,7 @@ export class UsersService {
     const [items, total] = await Promise.all([
       this.userModel
         .find(filter)
-        .select('-passwordHash')
+        .select('-passwordHash -passwordResetCodeHash')
         .sort(sort)
         .skip((page - 1) * limit)
         .limit(limit)
@@ -169,6 +262,7 @@ export class UsersService {
       id,
       username: user.username,
       role: user.role,
+      email: user.email,
       name: user.name,
       createdAt: user.createdAt,
     };
