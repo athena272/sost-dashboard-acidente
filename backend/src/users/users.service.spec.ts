@@ -1,4 +1,8 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { UserRole } from '@sost/shared';
 import { UsersService } from './users.service';
 
@@ -77,6 +81,53 @@ describe('UsersService.updateProfile email', () => {
     });
 
     expect(result.email).toBe('me@example.com');
+    expect(save).toHaveBeenCalled();
+  });
+});
+
+describe('UsersService.updateEmail', () => {
+  const save = jest.fn();
+  const findById = jest.fn();
+  const findOneExec = jest.fn();
+  const service = Object.create(UsersService.prototype) as UsersService;
+
+  beforeEach(() => {
+    save.mockReset().mockResolvedValue(undefined);
+    findById.mockReset();
+    findOneExec.mockReset();
+    (service as unknown as { findById: typeof findById }).findById = findById;
+    (service as unknown as { userModel: { findOne: jest.Mock } }).userModel = {
+      findOne: jest.fn(() => ({ exec: findOneExec })),
+    };
+  });
+
+  it('rejects when user is missing', async () => {
+    findById.mockResolvedValue(null);
+    await expect(
+      service.updateEmail('missing', 'a@example.com'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rejects email already used by another user', async () => {
+    findById.mockResolvedValue({ _id: '1', email: undefined, save });
+    findOneExec.mockResolvedValue({ _id: '2', email: 'taken@example.com' });
+
+    await expect(
+      service.updateEmail('1', 'taken@example.com'),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('saves normalized email', async () => {
+    const user = {
+      _id: '1',
+      email: undefined as string | undefined,
+      save,
+    };
+    findById.mockResolvedValue(user);
+    findOneExec.mockResolvedValue(null);
+
+    const result = await service.updateEmail('1', '  Admin@Example.com ');
+    expect(result.email).toBe('admin@example.com');
     expect(save).toHaveBeenCalled();
   });
 });
