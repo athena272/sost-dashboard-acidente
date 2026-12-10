@@ -15,6 +15,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import { QueryUsersDto } from './dto/query-users.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateUserEmailDto } from './dto/update-user-email.dto';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UsersService } from './users.service';
 
@@ -73,6 +74,33 @@ export class UsersController {
         previousRole: before?.role,
         newRole: user.role,
         targetUsername: user.username,
+      },
+    });
+    return this.usersService.toPublic(user);
+  }
+
+  @Patch('users/:id/email')
+  @Roles(UserRole.Admin)
+  async updateEmail(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserEmailDto,
+    @CurrentUser() authUser: AuthUser,
+  ) {
+    const before = await this.usersService.findById(id);
+    if (!before) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    const hadEmail = Boolean(before.email);
+    const user = await this.usersService.updateEmail(id, dto.email);
+    await this.activityLogs.record({
+      action: ActivityAction.UserEmailChange,
+      entityType: 'user',
+      entityId: id,
+      actorUserId: authUser.userId,
+      actorUsername: authUser.username,
+      details: {
+        targetUsername: user.username,
+        hadEmail,
       },
     });
     return this.usersService.toPublic(user);

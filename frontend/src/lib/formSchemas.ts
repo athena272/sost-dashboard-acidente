@@ -32,6 +32,10 @@ export const forgotPasswordSchema = z.object({
   email: emailField,
 });
 
+export const adminUserEmailSchema = z.object({
+  email: emailField,
+});
+
 export const resetPasswordSchema = z
   .object({
     email: emailField,
@@ -108,5 +112,6 @@ export type RegisterValues = z.infer<typeof registerSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
+export type AdminUserEmailValues = z.infer<typeof adminUserEmailSchema>;
 export type EditorRequestValues = z.infer<typeof editorRequestSchema>;
 export type AccidentFormSchemaValues = z.infer<typeof accidentFormSchema>;
