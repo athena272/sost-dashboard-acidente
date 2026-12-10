@@ -782,6 +782,43 @@ tbody tr:hover {
   gap: 0.45rem;
 }
 
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(21, 32, 43, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.loading-overlay-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: min(16rem, 100%);
+  padding: 1.35rem 1.5rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-hover);
+  color: var(--ink);
+  text-align: center;
+}
+
+.loading-overlay-panel p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.loading-overlay-panel .spinner {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--brand);
+}
+
 .toast-viewport {
   position: fixed;
   z-index: 1200;
@@ -802,9 +839,9 @@ tbody tr:hover {
   gap: 0.65rem;
   padding: 0.85rem 0.9rem;
   border-radius: 0.7rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 1px solid transparent;
   box-shadow: var(--shadow-hover);
+  color: #fff;
   animation: toast-in 180ms ease;
 }
 
@@ -812,35 +849,28 @@ tbody tr:hover {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.4;
-  color: var(--ink);
+  color: inherit;
+  font-weight: 600;
 }
 
 .toast-icon {
   margin-top: 0.1rem;
+  color: inherit;
 }
 
 .toast--success {
-  border-color: rgba(31, 107, 74, 0.35);
-}
-
-.toast--success .toast-icon {
-  color: var(--ok);
+  background: var(--ok);
+  border-color: #185a3e;
 }
 
 .toast--error {
-  border-color: rgba(155, 44, 44, 0.35);
-}
-
-.toast--error .toast-icon {
-  color: var(--danger);
+  background: var(--danger);
+  border-color: #7f2222;
 }
 
 .toast--info {
-  border-color: rgba(11, 95, 107, 0.3);
-}
-
-.toast--info .toast-icon {
-  color: var(--brand);
+  background: var(--brand);
+  border-color: var(--brand-dark);
 }
 
 .toast-dismiss {
@@ -849,15 +879,16 @@ tbody tr:hover {
   justify-content: center;
   border: none;
   background: transparent;
-  color: var(--muted);
+  color: inherit;
+  opacity: 0.85;
   cursor: pointer;
   padding: 0.15rem;
   border-radius: 0.35rem;
 }
 
 .toast-dismiss:hover {
-  color: var(--ink);
-  background: var(--brand-soft);
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 @keyframes toast-in {
