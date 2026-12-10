@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { acronymLabel, ROLE_LABELS, UserRole } from '@sost/shared';
 import { App } from './App';
+import { ToastProvider } from './components/feedback/ToastContext';
 import { DEVELOPER_CONTACTS } from './components/layout/developerProfile';
 import { ROUTE_LOADING_MESSAGE } from './components/routing/LazyRouteBoundary';
 import { useAuth } from './features/auth/AuthContext';
@@ -66,7 +67,9 @@ const LAZY_PAGE_TIMEOUT = { timeout: 10_000 };
 function renderAt(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </MemoryRouter>,
   );
 }
