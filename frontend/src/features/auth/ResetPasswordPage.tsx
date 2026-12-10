@@ -7,6 +7,8 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
+import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { useToast } from '../../components/feedback/ToastContext';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { TextField } from '../../components/forms/TextField';
 import { api } from '../../lib/api';
@@ -21,6 +23,7 @@ type ResetLocationState = {
 
 export function ResetPasswordPage() {
   const { user, loading } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const initialEmail =
@@ -31,14 +34,12 @@ export function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && user) return <Navigate to="/" replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
     const parsed = resetPasswordSchema.safeParse({
       email,
       code,
@@ -52,7 +53,7 @@ export function ResetPasswordPage() {
     setFieldErrors({});
     setSubmitting(true);
     try {
-      await api<{ message: string }>('/auth/reset-password', {
+      const result = await api<{ message: string }>('/auth/reset-password', {
         method: 'POST',
         body: JSON.stringify({
           email: parsed.data.email,
@@ -60,9 +61,10 @@ export function ResetPasswordPage() {
           newPassword: parsed.data.newPassword,
         }),
       });
+      toast.success(result.message);
       navigate('/login', { replace: true });
     } catch (err) {
-      setError(
+      toast.error(
         err instanceof Error ? err.message : 'Falha ao redefinir a senha',
       );
     } finally {
@@ -122,10 +124,14 @@ export function ResetPasswordPage() {
           required
           error={fieldErrors.confirmPassword}
         />
-        {error ? <p className="error">{error}</p> : null}
-        <button className="btn" type="submit" disabled={submitting}>
+        <button
+          className="btn"
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+        >
           {submitting ? (
-            'Salvando…'
+            <ButtonSpinner label="Salvando…" />
           ) : (
             <>
               <ShieldCheck size={16} strokeWidth={2} aria-hidden />
