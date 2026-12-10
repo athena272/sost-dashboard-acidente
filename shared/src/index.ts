@@ -116,6 +116,7 @@ export const EDITOR_REQUEST_STATUS_LABELS: Record<EditorRequestStatus, string> =
 export enum ActivityAction {
   AuthLogin = "auth.login",
   AuthRegister = "auth.register",
+  AuthPasswordReset = "auth.password_reset",
   AccidentCreate = "accident.create",
   AccidentUpdate = "accident.update",
   AccidentDelete = "accident.delete",
@@ -129,6 +130,7 @@ export enum ActivityAction {
 export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   [ActivityAction.AuthLogin]: "Login",
   [ActivityAction.AuthRegister]: "Cadastro de usuário",
+  [ActivityAction.AuthPasswordReset]: "Redefinição de senha",
   [ActivityAction.AccidentCreate]: "Criação de acidente",
   [ActivityAction.AccidentUpdate]: "Edição de acidente",
   [ActivityAction.AccidentDelete]: "Exclusão de acidente",
