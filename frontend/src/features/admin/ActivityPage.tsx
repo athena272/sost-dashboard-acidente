@@ -5,6 +5,7 @@ import {
   ActivityAction,
 } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
+import { LoadingMessage } from '../../components/feedback/LoadingMessage';
 import { SearchField } from '../../components/forms/SearchField';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PaginationBar } from '../../components/pagination/PaginationBar';
@@ -165,7 +166,7 @@ export function ActivityPage() {
       </div>
 
       {error ? <p className="error">{error}</p> : null}
-      {loading ? <p className="muted">Carregando…</p> : null}
+      {loading ? <LoadingMessage /> : null}
 
       {data ? (
         <div className="card table-wrap">

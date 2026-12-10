@@ -7,6 +7,9 @@ import {
   UserRole,
 } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
+import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingMessage } from '../../components/feedback/LoadingMessage';
+import { useToast } from '../../components/feedback/ToastContext';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { api } from '../../lib/api';
 import {
@@ -37,10 +40,15 @@ function applicantName(item: EditorRequest) {
 }
 
 export function AdminRequestsPage() {
+  const toast = useToast();
   const [items, setItems] = useState<EditorRequest[]>([]);
   const [status, setStatus] = useState<string>(DEFAULT_ADMIN_REQUESTS_STATUS);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [acting, setActing] = useState<{
+    id: string;
+    kind: 'approve' | 'reject';
+  } | null>(null);
 
   async function load(nextStatus = status) {
     setLoading(true);
@@ -66,13 +74,29 @@ export function AdminRequestsPage() {
   }
 
   async function approve(id: string) {
-    await api(`/editor-requests/${id}/approve`, { method: 'POST' });
-    await load();
+    setActing({ id, kind: 'approve' });
+    try {
+      await api(`/editor-requests/${id}/approve`, { method: 'POST' });
+      await load();
+      toast.success('Solicitação aprovada.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao aprovar');
+    } finally {
+      setActing(null);
+    }
   }
 
   async function reject(id: string) {
-    await api(`/editor-requests/${id}/reject`, { method: 'POST' });
-    await load();
+    setActing({ id, kind: 'reject' });
+    try {
+      await api(`/editor-requests/${id}/reject`, { method: 'POST' });
+      await load();
+      toast.success('Solicitação rejeitada.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao rejeitar');
+    } finally {
+      setActing(null);
+    }
   }
 
   return (
@@ -117,7 +141,7 @@ export function AdminRequestsPage() {
       </div>
 
       {error ? <p className="error">{error}</p> : null}
-      {loading ? <p className="muted">Carregando…</p> : null}
+      {loading ? <LoadingMessage /> : null}
 
       <div className="card table-wrap">
         <table>
@@ -149,16 +173,33 @@ export function AdminRequestsPage() {
                       <button
                         className="btn"
                         type="button"
+                        disabled={acting?.id === item._id}
+                        aria-busy={
+                          acting?.id === item._id && acting.kind === 'approve'
+                        }
                         onClick={() => void approve(item._id)}
                       >
-                        Aprovar
+                        {acting?.id === item._id &&
+                        acting.kind === 'approve' ? (
+                          <ButtonSpinner label="Aprovando…" />
+                        ) : (
+                          'Aprovar'
+                        )}
                       </button>
                       <button
                         className="btn danger"
                         type="button"
+                        disabled={acting?.id === item._id}
+                        aria-busy={
+                          acting?.id === item._id && acting.kind === 'reject'
+                        }
                         onClick={() => void reject(item._id)}
                       >
-                        Rejeitar
+                        {acting?.id === item._id && acting.kind === 'reject' ? (
+                          <ButtonSpinner label="Rejeitando…" />
+                        ) : (
+                          'Rejeitar'
+                        )}
                       </button>
                     </div>
                   ) : null}

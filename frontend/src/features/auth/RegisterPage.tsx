@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { acronymLabel, ROLE_DESCRIPTIONS, ROLE_LABELS, UserRole } from '@sost/shared';
+import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { useToast } from '../../components/feedback/ToastContext';
 import { PasswordField } from '../../components/forms/PasswordField';
 import { TextField } from '../../components/forms/TextField';
 import { getZodFieldErrors } from '../../lib/formErrors';
@@ -12,19 +14,18 @@ import { useAuth } from './AuthContext';
 
 export function RegisterPage() {
   const { user, register, loading } = useAuth();
+  const toast = useToast();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && user) return <Navigate to="/" replace />;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    setError('');
     const parsed = registerSchema.safeParse({
       username,
       email,
@@ -45,7 +46,7 @@ export function RegisterPage() {
         name: parsed.data.name,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha no cadastro');
+      toast.error(err instanceof Error ? err.message : 'Falha no cadastro');
     } finally {
       setSubmitting(false);
     }
@@ -107,10 +108,14 @@ export function RegisterPage() {
           {ROLE_LABELS[UserRole.Editor]} se precisar cadastrar ou alterar{' '}
           {acronymLabel('CAT')}.
         </p>
-        {error ? <p className="error">{error}</p> : null}
-        <button className="btn" type="submit" disabled={submitting}>
+        <button
+          className="btn"
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+        >
           {submitting ? (
-            'Cadastrando…'
+            <ButtonSpinner label="Cadastrando…" />
           ) : (
             <>
               <UserPlus size={16} strokeWidth={2} aria-hidden />

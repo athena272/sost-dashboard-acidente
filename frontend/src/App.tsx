@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
+import { LoadingMessage } from "./components/feedback/LoadingMessage";
 import { AppFooter } from "./components/layout/AppFooter";
 import { AppHeader } from "./components/layout/AppHeader";
 import { LazyRouteBoundary } from "./components/routing/LazyRouteBoundary";
@@ -33,14 +34,14 @@ const ActivityPage = lazyPage(authenticatedPageLoaders["/activity"], "ActivityPa
 
 function AdminRoute({ children }: { children: ReactNode }) {
   const { isAdmin, loading } = useAuth();
-  if (loading) return <p className="muted">Carregando…</p>;
+  if (loading) return <LoadingMessage />;
   if (!isAdmin) return <Navigate to="/" replace />;
   return children;
 }
 
 function WriteRoute({ children }: { children: ReactNode }) {
   const { canWriteAccidents, loading } = useAuth();
-  if (loading) return <p className="muted">Carregando…</p>;
+  if (loading) return <LoadingMessage />;
   if (!canWriteAccidents) return <Navigate to="/accidents" replace />;
   return children;
 }
@@ -79,7 +80,7 @@ function ProtectedLayout() {
   if (loading) {
     return (
       <div className="login-page">
-        <p className="muted">Carregando…</p>
+        <LoadingMessage />
         <AppFooter />
       </div>
     );

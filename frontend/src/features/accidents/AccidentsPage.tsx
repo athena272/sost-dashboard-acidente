@@ -3,6 +3,9 @@ import { ClipboardList, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { acronymLabel } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
+import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { LoadingMessage } from '../../components/feedback/LoadingMessage';
+import { useToast } from '../../components/feedback/ToastContext';
 import { SearchField } from '../../components/forms/SearchField';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PaginationBar } from '../../components/pagination/PaginationBar';
@@ -32,6 +35,7 @@ function normalizeDateRange(from: string, to: string) {
 
 export function AccidentsPage() {
   const { canWriteAccidents } = useAuth();
+  const toast = useToast();
   const [data, setData] = useState<ListResponse | null>(null);
   const [search, setSearch] = useState('');
   const [year, setYear] = useState('');
@@ -41,6 +45,7 @@ export function AccidentsPage() {
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function load(
     nextPage = page,
@@ -98,8 +103,16 @@ export function AccidentsPage() {
 
   async function onDelete(id: string) {
     if (!confirm('Excluir este registro?')) return;
-    await api(`/accidents/${id}`, { method: 'DELETE' });
-    await load(page);
+    setDeletingId(id);
+    try {
+      await api(`/accidents/${id}`, { method: 'DELETE' });
+      await load(page);
+      toast.success('Registro excluído.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao excluir');
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   function clearFilters() {
@@ -203,7 +216,7 @@ export function AccidentsPage() {
       </div>
 
       {error ? <p className="error">{error}</p> : null}
-      {loading ? <p className="muted">Carregando…</p> : null}
+      {loading ? <LoadingMessage /> : null}
 
       {data ? (
         <div className="card table-wrap">
@@ -259,9 +272,15 @@ export function AccidentsPage() {
                         <button
                           className="btn danger"
                           type="button"
+                          disabled={deletingId === item._id}
+                          aria-busy={deletingId === item._id}
                           onClick={() => void onDelete(item._id)}
                         >
-                          Excluir
+                          {deletingId === item._id ? (
+                            <ButtonSpinner label="Excluindo…" />
+                          ) : (
+                            'Excluir'
+                          )}
                         </button>
                       ) : null}
                     </div>

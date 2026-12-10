@@ -8,6 +8,8 @@ import {
   UserRole,
 } from '@sost/shared';
 import { User } from 'lucide-react';
+import { ButtonSpinner } from '../../components/feedback/ButtonSpinner';
+import { useToast } from '../../components/feedback/ToastContext';
 import { TextAreaField } from '../../components/forms/TextAreaField';
 import { TextField } from '../../components/forms/TextField';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -25,6 +27,7 @@ type EditorRequest = {
 
 export function ProfilePage() {
   const { user, refreshMe } = useAuth();
+  const toast = useToast();
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [requestName, setRequestName] = useState(user?.name ?? '');
@@ -34,11 +37,10 @@ export function ProfilePage() {
   );
   const [requests, setRequests] = useState<EditorRequest[]>([]);
   const [pending, setPending] = useState<EditorRequest | null>(null);
-  const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [savingRequest, setSavingRequest] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   async function loadRequests() {
     const list = await api<EditorRequest[]>('/editor-requests/me');
@@ -54,8 +56,12 @@ export function ProfilePage() {
   useEffect(() => {
     void refreshMe().catch(() => undefined);
     void loadRequests().catch((err) =>
-      setError(err instanceof Error ? err.message : 'Erro ao carregar pedidos'),
+      toast.error(
+        err instanceof Error ? err.message : 'Erro ao carregar pedidos',
+      ),
     );
+    // toast is stable from ToastProvider
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshMe]);
 
   useEffect(() => {
@@ -68,8 +74,6 @@ export function ProfilePage() {
 
   async function onSaveProfile(event: FormEvent) {
     event.preventDefault();
-    setError('');
-    setInfo('');
     const parsed = profileSchema.safeParse({ name, email });
     if (!parsed.success) {
       setFieldErrors(getZodFieldErrors(parsed.error));
@@ -86,17 +90,15 @@ export function ProfilePage() {
         }),
       });
       await refreshMe();
-      setInfo('Perfil atualizado.');
+      toast.success('Perfil atualizado.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao salvar');
+      toast.error(err instanceof Error ? err.message : 'Falha ao salvar');
     } finally {
       setSaving(false);
     }
   }
 
   async function requestEditor() {
-    setError('');
-    setInfo('');
     const parsed = editorRequestSchema.safeParse({
       name: requestName,
       message: message.trim() || undefined,
@@ -118,9 +120,9 @@ export function ProfilePage() {
       setMessage('');
       await refreshMe();
       await loadRequests();
-      setInfo('Solicitação enviada ao administrador.');
+      toast.success('Solicitação enviada ao administrador.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao solicitar');
+      toast.error(err instanceof Error ? err.message : 'Falha ao solicitar');
     } finally {
       setSavingRequest(false);
     }
@@ -128,8 +130,6 @@ export function ProfilePage() {
 
   async function savePendingRequest() {
     if (!pending) return;
-    setError('');
-    setInfo('');
     const parsed = editorRequestSchema.safeParse({
       name: requestName,
       message: message.trim() || undefined,
@@ -150,9 +150,9 @@ export function ProfilePage() {
       });
       await refreshMe();
       await loadRequests();
-      setInfo('Solicitação atualizada.');
+      toast.success('Solicitação atualizada.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao atualizar');
+      toast.error(err instanceof Error ? err.message : 'Falha ao atualizar');
     } finally {
       setSavingRequest(false);
     }
@@ -160,9 +160,16 @@ export function ProfilePage() {
 
   async function cancelPending() {
     if (!pending) return;
-    await api(`/editor-requests/${pending._id}/cancel`, { method: 'POST' });
-    await loadRequests();
-    setInfo('Solicitação cancelada.');
+    setCancelling(true);
+    try {
+      await api(`/editor-requests/${pending._id}/cancel`, { method: 'POST' });
+      await loadRequests();
+      toast.success('Solicitação cancelada.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao cancelar');
+    } finally {
+      setCancelling(false);
+    }
   }
 
   return (
@@ -216,8 +223,13 @@ export function ProfilePage() {
               : 'Cadastre um e-mail para poder recuperar a senha.'
           }
         />
-        <button className="btn" type="submit" disabled={saving}>
-          {saving ? 'Salvando…' : 'Salvar perfil'}
+        <button
+          className="btn"
+          type="submit"
+          disabled={saving}
+          aria-busy={saving}
+        >
+          {saving ? <ButtonSpinner label="Salvando…" /> : 'Salvar perfil'}
         </button>
       </form>
 
@@ -274,17 +286,28 @@ export function ProfilePage() {
                 <button
                   className="btn"
                   type="button"
-                  disabled={savingRequest}
+                  disabled={savingRequest || cancelling}
+                  aria-busy={savingRequest}
                   onClick={() => void savePendingRequest()}
                 >
-                  {savingRequest ? 'Salvando…' : 'Salvar alterações'}
+                  {savingRequest ? (
+                    <ButtonSpinner label="Salvando…" />
+                  ) : (
+                    'Salvar alterações'
+                  )}
                 </button>
                 <button
                   className="btn secondary"
                   type="button"
+                  disabled={savingRequest || cancelling}
+                  aria-busy={cancelling}
                   onClick={() => void cancelPending()}
                 >
-                  Cancelar solicitação
+                  {cancelling ? (
+                    <ButtonSpinner label="Cancelando…" />
+                  ) : (
+                    'Cancelar solicitação'
+                  )}
                 </button>
               </div>
             </div>
@@ -313,11 +336,14 @@ export function ProfilePage() {
                 className="btn"
                 type="button"
                 disabled={savingRequest}
+                aria-busy={savingRequest}
                 onClick={() => void requestEditor()}
               >
-                {savingRequest
-                  ? 'Enviando…'
-                  : 'Solicitar perfil de Editor de registros'}
+                {savingRequest ? (
+                  <ButtonSpinner label="Enviando…" />
+                ) : (
+                  'Solicitar perfil de Editor de registros'
+                )}
               </button>
             </div>
           )}
@@ -353,9 +379,6 @@ export function ProfilePage() {
           </div>
         </div>
       ) : null}
-
-      {error ? <p className="error">{error}</p> : null}
-      {info ? <p className="ok">{info}</p> : null}
     </div>
   );
 }
