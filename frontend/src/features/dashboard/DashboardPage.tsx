@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { Database, Layers, LayoutDashboard, Stethoscope } from 'lucide-react';
 import { acronymLabel } from '@sost/shared';
+import { LoadingMessage } from '../../components/feedback/LoadingMessage';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { api } from '../../lib/api';
 import { StatsAuditButton, StatsAuditDialog } from './StatsAuditDialog';
@@ -261,7 +262,7 @@ export function DashboardPage() {
       </div>
 
       {error ? <p className="error">{error}</p> : null}
-      {loading ? <p className="muted">Carregando…</p> : null}
+      {loading ? <LoadingMessage /> : null}
 
       {data ? (
         <>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LoadingMessage } from '../../components/feedback/LoadingMessage';
 import { PaginationBar } from '../../components/pagination/PaginationBar';
 import { PaginationSummary } from '../../components/pagination/PaginationSummary';
 import { api } from '../../lib/api';
@@ -204,7 +205,7 @@ export function StatsAuditDialog({ open, trail, yearQuery, onClose }: Props) {
             )}
           </p>
           {error ? <p className="error">{error}</p> : null}
-          {loading ? <p className="muted">Carregando registros…</p> : null}
+          {loading ? <LoadingMessage message="Carregando registros…" /> : null}
           {data ? (
             <>
               <PaginationSummary
