@@ -50,7 +50,7 @@ export class EditorRequestsService {
     }
 
     const normalizedName = this.normalizeName(name);
-    await this.usersService.updateProfile(userId, normalizedName);
+    await this.usersService.updateProfile(userId, { name: normalizedName });
 
     return this.requestModel.create({
       userId: new Types.ObjectId(userId),
@@ -76,7 +76,7 @@ export class EditorRequestsService {
     }
 
     const normalizedName = this.normalizeName(name);
-    await this.usersService.updateProfile(userId, normalizedName);
+    await this.usersService.updateProfile(userId, { name: normalizedName });
     request.message = message?.trim() || undefined;
     await request.save();
     return request;

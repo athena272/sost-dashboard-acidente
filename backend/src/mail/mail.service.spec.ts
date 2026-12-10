@@ -100,4 +100,58 @@ describe('MailService', () => {
       }),
     ).resolves.toBeUndefined();
   });
+
+  describe('sendPasswordResetCode', () => {
+    it('returns false when API key is missing', async () => {
+      const ok = await service.sendPasswordResetCode({
+        to: 'user@example.com',
+        username: 'viewer1',
+        code: '123456',
+        expiresInMinutes: 15,
+      });
+
+      expect(ok).toBe(false);
+      expect(sendMock).not.toHaveBeenCalled();
+    });
+
+    it('sends OTP email to the account holder', async () => {
+      configValues.RESEND_API_KEY = 're_test';
+      configValues.MAIL_FROM = 'SOST <alerts@example.com>';
+
+      const ok = await service.sendPasswordResetCode({
+        to: 'user@example.com',
+        username: 'viewer1',
+        code: '482193',
+        expiresInMinutes: 15,
+      });
+
+      expect(ok).toBe(true);
+      expect(sendMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: 'SOST <alerts@example.com>',
+          to: ['user@example.com'],
+          subject: 'SOST — Código para redefinir sua senha',
+          html: expect.stringContaining('482193'),
+          text: expect.stringContaining('482193'),
+        }),
+      );
+    });
+
+    it('returns false on Resend API error', async () => {
+      configValues.RESEND_API_KEY = 're_test';
+      sendMock.mockResolvedValue({
+        data: null,
+        error: { message: 'rate limited', name: 'rate_limit_exceeded' },
+      });
+
+      const ok = await service.sendPasswordResetCode({
+        to: 'user@example.com',
+        username: 'viewer1',
+        code: '123456',
+        expiresInMinutes: 15,
+      });
+
+      expect(ok).toBe(false);
+    });
+  });
 });

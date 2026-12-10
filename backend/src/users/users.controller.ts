@@ -31,7 +31,10 @@ export class UsersController {
     @CurrentUser() authUser: AuthUser,
     @Body() dto: UpdateProfileDto,
   ) {
-    const user = await this.usersService.updateProfile(authUser.userId, dto.name);
+    const user = await this.usersService.updateProfile(authUser.userId, {
+      name: dto.name,
+      email: dto.email,
+    });
     return this.usersService.toPublic(user);
   }
 

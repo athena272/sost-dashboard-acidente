@@ -90,7 +90,7 @@ afterEach(() => {
 });
 
 describe('App developer footer', () => {
-  it.each(['/login', '/register'])(
+  it.each(['/login', '/register', '/forgot-password', '/reset-password'])(
     'shows a non-sticky footer on the public page %s',
     (path) => {
       mockAuth({});

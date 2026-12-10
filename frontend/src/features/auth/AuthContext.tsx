@@ -18,6 +18,7 @@ export type AuthUser = {
   id: string;
   username: string;
   role: UserRole;
+  email?: string;
   name?: string;
   createdAt?: string;
 };
@@ -30,6 +31,7 @@ type AuthContextValue = {
   login: (username: string, password: string) => Promise<void>;
   register: (input: {
     username: string;
+    email: string;
     password: string;
     name?: string;
   }) => Promise<void>;
@@ -75,7 +77,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(
-    async (input: { username: string; password: string; name?: string }) => {
+    async (input: {
+      username: string;
+      email: string;
+      password: string;
+      name?: string;
+    }) => {
       const result = await api<{ accessToken: string; user: AuthUser }>(
         '/auth/register',
         {

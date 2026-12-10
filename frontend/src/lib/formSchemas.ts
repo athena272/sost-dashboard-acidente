@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { AccidentType } from '@sost/shared';
 
+const emailField = z
+  .string()
+  .trim()
+  .min(1, 'Informe o e-mail')
+  .email('Informe um e-mail válido')
+  .max(254, 'E-mail muito longo');
+
 export const loginSchema = z.object({
   username: z.string().trim().min(1, 'Informe o usuário'),
   password: z.string().min(1, 'Informe a senha'),
@@ -12,12 +19,35 @@ export const registerSchema = z.object({
     .string()
     .trim()
     .min(3, 'O usuário deve ter pelo menos 3 caracteres'),
+  email: emailField,
   password: z.string().min(6, 'A senha deve ter pelo menos 6 caracteres'),
 });
 
 export const profileSchema = z.object({
   name: z.string().trim().max(120, 'Nome muito longo').optional(),
+  email: emailField,
 });
+
+export const forgotPasswordSchema = z.object({
+  email: emailField,
+});
+
+export const resetPasswordSchema = z
+  .object({
+    email: emailField,
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Informe o código de 6 dígitos'),
+    newPassword: z
+      .string()
+      .min(6, 'A senha deve ter pelo menos 6 caracteres'),
+    confirmPassword: z.string().min(1, 'Confirme a nova senha'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'As senhas não coincidem',
+    path: ['confirmPassword'],
+  });
 
 export const editorRequestSchema = z.object({
   name: z
@@ -76,5 +106,7 @@ export const accidentFormSchema = z.object({
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export type EditorRequestValues = z.infer<typeof editorRequestSchema>;
 export type AccidentFormSchemaValues = z.infer<typeof accidentFormSchema>;
