@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   NotFoundException,
   Param,
@@ -101,6 +102,28 @@ export class UsersController {
       details: {
         targetUsername: user.username,
         hadEmail,
+      },
+    });
+    return this.usersService.toPublic(user);
+  }
+
+  @Delete('users/:id')
+  @Roles(UserRole.Admin)
+  async remove(
+    @Param('id') id: string,
+    @CurrentUser() authUser: AuthUser,
+  ) {
+    const user = await this.usersService.remove(id, authUser.userId);
+    await this.activityLogs.record({
+      action: ActivityAction.UserDelete,
+      entityType: 'user',
+      entityId: id,
+      actorUserId: authUser.userId,
+      actorUsername: authUser.username,
+      details: {
+        targetUsername: user.username,
+        targetRole: user.role,
+        targetName: user.name,
       },
     });
     return this.usersService.toPublic(user);

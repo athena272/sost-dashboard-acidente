@@ -5,10 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, SortOrder } from 'mongoose';
+import { FilterQuery, Model, SortOrder, Types } from 'mongoose';
 import * as bcrypt from 'bcryptjs';
-import { UserRole } from '@sost/shared';
+import { EditorRequestStatus, ROLE_LABELS, UserRole } from '@sost/shared';
 import { normalizeEmail } from '../auth/password-reset.util';
+import {
+  EditorRequest,
+  EditorRequestDocument,
+} from '../editor-requests/editor-request.schema';
 import { User, UserDocument } from './user.schema';
 
 export type CreateUserInput = {
@@ -54,7 +58,11 @@ type PublicUserSource = {
 
 @Injectable()
 export class UsersService {
-  constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(EditorRequest.name)
+    private readonly editorRequestModel: Model<EditorRequestDocument>,
+  ) {}
 
   findByUsername(username: string) {
     return this.userModel.findOne({ username: username.toLowerCase() }).exec();
@@ -192,7 +200,9 @@ export class UsersService {
 
   async updateRole(userId: string, role: UserRole) {
     if (role === UserRole.Admin) {
-      throw new BadRequestException('Não é permitido atribuir o perfil Administrador');
+      throw new BadRequestException(
+        `Não é permitido atribuir o perfil ${ROLE_LABELS[UserRole.Admin]}`,
+      );
     }
 
     const user = await this.findById(userId);
@@ -200,12 +210,55 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado');
     }
     if (user.role === UserRole.Admin) {
-      throw new BadRequestException('Não é permitido alterar o perfil do Administrador');
+      throw new BadRequestException(
+        `Não é permitido alterar o perfil do ${ROLE_LABELS[UserRole.Admin]}`,
+      );
     }
 
     user.role = role;
     await user.save();
     return user;
+  }
+
+  /**
+   * Admin hard-deletes a Viewer/Editor. Cancels pending editor requests first.
+   * Rejects self-delete and Admin targets.
+   */
+  async remove(userId: string, actorUserId: string) {
+    if (userId === actorUserId) {
+      throw new BadRequestException('Não é permitido excluir a própria conta');
+    }
+
+    const user = await this.findById(userId);
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    if (user.role === UserRole.Admin) {
+      throw new BadRequestException(
+        `Não é permitido excluir o usuário ${ROLE_LABELS[UserRole.Admin]}`,
+      );
+    }
+
+    await this.editorRequestModel
+      .updateMany(
+        {
+          userId: new Types.ObjectId(userId),
+          status: EditorRequestStatus.Pending,
+        },
+        {
+          $set: {
+            status: EditorRequestStatus.Cancelled,
+            reviewedAt: new Date(),
+          },
+        },
+      )
+      .exec();
+
+    const deleted = await this.userModel.findByIdAndDelete(userId).exec();
+    if (!deleted) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+    return deleted;
   }
 
   async findAll(query: QueryUsersInput) {
