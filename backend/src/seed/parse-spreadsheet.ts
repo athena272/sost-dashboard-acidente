@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import * as ExcelJS from 'exceljs';
 import { AccidentSource } from '@sost/shared';
@@ -79,9 +80,18 @@ export type ParseResult = {
   errors: string[];
 };
 
-export async function parseCatSpreadsheet(filePath: string): Promise<ParseResult> {
+export type ParseSpreadsheetOptions = {
+  source?: AccidentSource;
+};
+
+export async function parseCatSpreadsheetBuffer(
+  buffer: Buffer,
+  options: ParseSpreadsheetOptions = {},
+): Promise<ParseResult> {
+  const source = options.source ?? AccidentSource.Seed;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile(filePath);
+  // ExcelJS typings accept ArrayBuffer; Node Buffer is compatible at runtime.
+  await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer);
 
   const sheet =
     workbook.getWorksheet(SHEET_NAME) ??
@@ -147,7 +157,7 @@ export async function parseCatSpreadsheet(filePath: string): Promise<ParseResult
         remainingDeadline: normalizeText(get(HEADERS.remainingDeadline)),
         status: normalizeStatus(get(HEADERS.status)),
         notes: normalizeText(get(HEADERS.notes)),
-        source: AccidentSource.Seed,
+        source,
       });
     } catch (error) {
       skipped += 1;
@@ -158,6 +168,14 @@ export async function parseCatSpreadsheet(filePath: string): Promise<ParseResult
   });
 
   return { docs, skipped, errors };
+}
+
+export async function parseCatSpreadsheet(
+  filePath: string,
+  options: ParseSpreadsheetOptions = {},
+): Promise<ParseResult> {
+  const buffer = await fs.promises.readFile(filePath);
+  return parseCatSpreadsheetBuffer(buffer, options);
 }
 
 export function defaultSpreadsheetPath(): string {
