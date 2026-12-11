@@ -7,6 +7,7 @@ import {
   UserRole,
 } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { LoadingMessage } from '../../components/feedback/LoadingMessage';
 import { LoadingOverlay } from '../../components/feedback/LoadingOverlay';
 import { useToast } from '../../components/feedback/ToastContext';
@@ -41,6 +42,10 @@ type ListResponse = {
   totalPages: number;
 };
 
+type PendingConfirm =
+  | { kind: 'delete'; user: UserItem }
+  | { kind: 'role'; user: UserItem; nextRole: UserRole };
+
 export function UsersPage() {
   const toast = useToast();
   const [data, setData] = useState<ListResponse | null>(null);
@@ -61,6 +66,10 @@ export function UsersPage() {
   const [updatingAction, setUpdatingAction] = useState<'role' | 'delete' | null>(
     null,
   );
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(
+    null,
+  );
+  const [confirmError, setConfirmError] = useState('');
   const [emailTarget, setEmailTarget] = useState<UserItem | null>(null);
   const [emailDraft, setEmailDraft] = useState('');
   const [emailFieldErrors, setEmailFieldErrors] = useState<
@@ -122,52 +131,57 @@ export function UsersPage() {
     setEmailFieldErrors({});
   }
 
-  async function changeRole(user: UserItem, nextRole: UserRole) {
-    const id = user.id ?? user._id;
-    if (!id) return;
-    if (!confirm(`Alterar ${user.username} para ${ROLE_LABELS[nextRole]}?`)) return;
-    setUpdatingId(id);
-    setUpdatingAction('role');
-    try {
-      await api(`/users/${id}/role`, {
-        method: 'PATCH',
-        body: JSON.stringify({ role: nextRole }),
-      });
-      await load(page);
-      toast.success(
-        `Perfil de ${user.username} alterado para ${ROLE_LABELS[nextRole]}.`,
-      );
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Falha ao alterar perfil',
-      );
-    } finally {
-      setUpdatingId(null);
-      setUpdatingAction(null);
-    }
+  function openRoleConfirm(user: UserItem, nextRole: UserRole) {
+    setConfirmError('');
+    setPendingConfirm({ kind: 'role', user, nextRole });
   }
 
-  async function deleteUser(user: UserItem) {
+  function openDeleteConfirm(user: UserItem) {
+    if (user.role === UserRole.Admin) return;
+    setConfirmError('');
+    setPendingConfirm({ kind: 'delete', user });
+  }
+
+  function closeConfirmDialog() {
+    if (updatingId) return;
+    setPendingConfirm(null);
+    setConfirmError('');
+  }
+
+  async function confirmPendingAction() {
+    if (!pendingConfirm) return;
+    const { user } = pendingConfirm;
     const id = user.id ?? user._id;
     if (!id) return;
-    if (user.role === UserRole.Admin) return;
-    if (
-      !confirm(
-        `Excluir o usuário ${user.username}? Esta ação não pode ser desfeita.`,
-      )
-    ) {
-      return;
-    }
+
     setUpdatingId(id);
-    setUpdatingAction('delete');
+    setUpdatingAction(pendingConfirm.kind);
+    setConfirmError('');
     try {
-      await api(`/users/${id}`, { method: 'DELETE' });
-      await load(page);
-      toast.success(`Usuário ${user.username} excluído.`);
+      if (pendingConfirm.kind === 'role') {
+        await api(`/users/${id}/role`, {
+          method: 'PATCH',
+          body: JSON.stringify({ role: pendingConfirm.nextRole }),
+        });
+        await load(page);
+        toast.success(
+          `Perfil de ${user.username} alterado para ${ROLE_LABELS[pendingConfirm.nextRole]}.`,
+        );
+      } else {
+        await api(`/users/${id}`, { method: 'DELETE' });
+        await load(page);
+        toast.success(`Usuário ${user.username} excluído.`);
+      }
+      setPendingConfirm(null);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Falha ao excluir usuário',
-      );
+      const message =
+        err instanceof Error
+          ? err.message
+          : pendingConfirm.kind === 'delete'
+            ? 'Falha ao excluir usuário'
+            : 'Falha ao alterar perfil';
+      setConfirmError(message);
+      toast.error(message);
     } finally {
       setUpdatingId(null);
       setUpdatingAction(null);
@@ -364,7 +378,7 @@ export function UsersPage() {
                             type="button"
                             disabled={busy}
                             onClick={() =>
-                              void changeRole(item, UserRole.Editor)
+                              openRoleConfirm(item, UserRole.Editor)
                             }
                           >
                             Tornar Editor de registros
@@ -376,7 +390,7 @@ export function UsersPage() {
                             type="button"
                             disabled={busy}
                             onClick={() =>
-                              void changeRole(item, UserRole.Viewer)
+                              openRoleConfirm(item, UserRole.Viewer)
                             }
                           >
                             Tornar Visualizador
@@ -387,7 +401,7 @@ export function UsersPage() {
                             className="btn danger"
                             type="button"
                             disabled={busy}
-                            onClick={() => void deleteUser(item)}
+                            onClick={() => openDeleteConfirm(item)}
                           >
                             Excluir
                           </button>
@@ -469,6 +483,41 @@ export function UsersPage() {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={
+          pendingConfirm?.kind === 'delete'
+            ? `Excluir ${pendingConfirm.user.username}?`
+            : pendingConfirm?.kind === 'role'
+              ? `Alterar perfil de ${pendingConfirm.user.username}?`
+              : ''
+        }
+        description={
+          pendingConfirm?.kind === 'delete' ? (
+            <>
+              Esta ação remove a conta de{' '}
+              <strong>{pendingConfirm.user.username}</strong> e não pode ser
+              desfeita.
+            </>
+          ) : pendingConfirm?.kind === 'role' ? (
+            <>
+              O perfil passará de{' '}
+              <strong>{ROLE_LABELS[pendingConfirm.user.role]}</strong> para{' '}
+              <strong>{ROLE_LABELS[pendingConfirm.nextRole]}</strong>.
+            </>
+          ) : null
+        }
+        confirmLabel={
+          pendingConfirm?.kind === 'delete' ? 'Excluir' : 'Alterar perfil'
+        }
+        cancelLabel="Voltar"
+        tone={pendingConfirm?.kind === 'delete' ? 'danger' : 'default'}
+        busy={Boolean(updatingId)}
+        error={confirmError}
+        onConfirm={() => void confirmPendingAction()}
+        onCancel={closeConfirmDialog}
+      />
 
       <LoadingOverlay open={busy} message={overlayMessage} />
     </div>
