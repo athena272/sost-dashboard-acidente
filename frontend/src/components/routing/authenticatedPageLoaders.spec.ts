@@ -16,6 +16,7 @@ describe('authenticatedPageLoaders', () => {
       [
         '/',
         '/accidents',
+        '/accidents/import',
         '/accidents/new',
         '/activity',
         '/admin/requests',
