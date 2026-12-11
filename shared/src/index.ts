@@ -52,6 +52,7 @@ export const SEX_LABELS: Record<Sex, string> = {
 export enum AccidentSource {
   Seed = "seed",
   Manual = "manual",
+  Import = "import",
 }
 
 export enum AccidentStatus {
@@ -120,6 +121,7 @@ export enum ActivityAction {
   AccidentCreate = "accident.create",
   AccidentUpdate = "accident.update",
   AccidentDelete = "accident.delete",
+  AccidentImport = "accident.import",
   UserRoleChange = "user.role_change",
   UserEmailChange = "user.email_change",
   UserDelete = "user.delete",
@@ -136,6 +138,7 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   [ActivityAction.AccidentCreate]: "Criação de acidente",
   [ActivityAction.AccidentUpdate]: "Edição de acidente",
   [ActivityAction.AccidentDelete]: "Exclusão de acidente",
+  [ActivityAction.AccidentImport]: "Importação de planilha",
   [ActivityAction.UserRoleChange]: "Alteração de perfil",
   [ActivityAction.UserEmailChange]: "Alteração de e-mail",
   [ActivityAction.UserDelete]: "Exclusão de usuário",
