@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { UserRole } from '@sost/shared';
+import { EditorRequestStatus, UserRole } from '@sost/shared';
 import { UsersService } from './users.service';
 
 describe('UsersService.updateRole', () => {
@@ -148,6 +148,124 @@ describe('UsersService.toPublic', () => {
         id: '1',
         email: 'viewer@example.com',
       }),
+    );
+  });
+});
+
+describe('UsersService.remove', () => {
+  const VIEWER_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const EDITOR_ID = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+  const ADMIN_ID = 'cccccccccccccccccccccccc';
+  const ACTOR_ID = 'dddddddddddddddddddddddd';
+  const GONE_ID = 'eeeeeeeeeeeeeeeeeeeeeeee';
+  const MISSING_ID = 'ffffffffffffffffffffffff';
+
+  const findById = jest.fn();
+  const updateManyExec = jest.fn();
+  const findByIdAndDeleteExec = jest.fn();
+  const service = Object.create(UsersService.prototype) as UsersService;
+
+  beforeEach(() => {
+    findById.mockReset();
+    updateManyExec.mockReset().mockResolvedValue({ modifiedCount: 0 });
+    findByIdAndDeleteExec.mockReset();
+    (service as unknown as { findById: typeof findById }).findById = findById;
+    (
+      service as unknown as {
+        editorRequestModel: { updateMany: jest.Mock };
+        userModel: { findByIdAndDelete: jest.Mock };
+      }
+    ).editorRequestModel = {
+      updateMany: jest.fn(() => ({ exec: updateManyExec })),
+    };
+    (
+      service as unknown as {
+        userModel: { findByIdAndDelete: jest.Mock };
+      }
+    ).userModel = {
+      findByIdAndDelete: jest.fn(() => ({ exec: findByIdAndDeleteExec })),
+    };
+  });
+
+  it('rejects self-delete', async () => {
+    await expect(service.remove(ACTOR_ID, ACTOR_ID)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it('rejects when user is missing', async () => {
+    findById.mockResolvedValue(null);
+    await expect(service.remove(MISSING_ID, ACTOR_ID)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('rejects deleting an admin user', async () => {
+    findById.mockResolvedValue({
+      role: UserRole.Admin,
+      username: 'admin',
+    });
+    await expect(service.remove(ADMIN_ID, ACTOR_ID)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(updateManyExec).not.toHaveBeenCalled();
+    expect(findByIdAndDeleteExec).not.toHaveBeenCalled();
+  });
+
+  it('cancels pending editor requests and deletes a viewer', async () => {
+    const target = {
+      _id: VIEWER_ID,
+      username: 'viewer1',
+      role: UserRole.Viewer,
+      name: 'Viewer One',
+    };
+    findById.mockResolvedValue(target);
+    findByIdAndDeleteExec.mockResolvedValue(target);
+
+    const result = await service.remove(VIEWER_ID, ACTOR_ID);
+
+    expect(result).toBe(target);
+    expect(updateManyExec).toHaveBeenCalled();
+    expect(findByIdAndDeleteExec).toHaveBeenCalled();
+    const updateMany = (
+      service as unknown as { editorRequestModel: { updateMany: jest.Mock } }
+    ).editorRequestModel.updateMany;
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: EditorRequestStatus.Pending,
+      }),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: EditorRequestStatus.Cancelled,
+        }),
+      }),
+    );
+  });
+
+  it('deletes an editor user', async () => {
+    const target = {
+      _id: EDITOR_ID,
+      username: 'editor1',
+      role: UserRole.Editor,
+    };
+    findById.mockResolvedValue(target);
+    findByIdAndDeleteExec.mockResolvedValue(target);
+
+    const result = await service.remove(EDITOR_ID, ACTOR_ID);
+    expect(result.role).toBe(UserRole.Editor);
+    expect(findByIdAndDeleteExec).toHaveBeenCalled();
+  });
+
+  it('throws NotFound when delete returns null after checks', async () => {
+    findById.mockResolvedValue({
+      role: UserRole.Viewer,
+      username: 'gone',
+    });
+    findByIdAndDeleteExec.mockResolvedValue(null);
+
+    await expect(service.remove(GONE_ID, ACTOR_ID)).rejects.toBeInstanceOf(
+      NotFoundException,
     );
   });
 });

@@ -58,6 +58,9 @@ export function UsersPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [updatingAction, setUpdatingAction] = useState<'role' | 'delete' | null>(
+    null,
+  );
   const [emailTarget, setEmailTarget] = useState<UserItem | null>(null);
   const [emailDraft, setEmailDraft] = useState('');
   const [emailFieldErrors, setEmailFieldErrors] = useState<
@@ -124,6 +127,7 @@ export function UsersPage() {
     if (!id) return;
     if (!confirm(`Alterar ${user.username} para ${ROLE_LABELS[nextRole]}?`)) return;
     setUpdatingId(id);
+    setUpdatingAction('role');
     try {
       await api(`/users/${id}/role`, {
         method: 'PATCH',
@@ -139,6 +143,34 @@ export function UsersPage() {
       );
     } finally {
       setUpdatingId(null);
+      setUpdatingAction(null);
+    }
+  }
+
+  async function deleteUser(user: UserItem) {
+    const id = user.id ?? user._id;
+    if (!id) return;
+    if (user.role === UserRole.Admin) return;
+    if (
+      !confirm(
+        `Excluir o usuário ${user.username}? Esta ação não pode ser desfeita.`,
+      )
+    ) {
+      return;
+    }
+    setUpdatingId(id);
+    setUpdatingAction('delete');
+    try {
+      await api(`/users/${id}`, { method: 'DELETE' });
+      await load(page);
+      toast.success(`Usuário ${user.username} excluído.`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Falha ao excluir usuário',
+      );
+    } finally {
+      setUpdatingId(null);
+      setUpdatingAction(null);
     }
   }
 
@@ -178,7 +210,11 @@ export function UsersPage() {
   }
 
   const busy = Boolean(updatingId) || savingEmail;
-  const overlayMessage = savingEmail ? 'Salvando e-mail…' : 'Atualizando…';
+  const overlayMessage = savingEmail
+    ? 'Salvando e-mail…'
+    : updatingAction === 'delete'
+      ? 'Excluindo…'
+      : 'Atualizando…';
 
   return (
     <div className="stack">
@@ -187,8 +223,10 @@ export function UsersPage() {
         title="Usuários"
         description={
           <p className="muted">
-            Busque e gerencie perfis Visualizador e Editor de registros. O Administrador não pode ser
-            rebaixado por esta tela. Cadastre ou altere e-mails para recuperação de senha.
+            Busque e gerencie perfis Visualizador e Editor de registros. O{' '}
+            {ROLE_LABELS[UserRole.Admin]} não pode ser rebaixado nem excluído por
+            esta tela. Cadastre ou altere e-mails para recuperação de senha, ou
+            exclua contas quando necessário.
           </p>
         }
       />
@@ -342,6 +380,16 @@ export function UsersPage() {
                             }
                           >
                             Tornar Visualizador
+                          </button>
+                        ) : null}
+                        {item.role !== UserRole.Admin ? (
+                          <button
+                            className="btn danger"
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void deleteUser(item)}
+                          >
+                            Excluir
                           </button>
                         ) : null}
                       </div>
