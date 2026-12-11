@@ -79,7 +79,7 @@ export enum UserRole {
 export const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.Viewer]: "Visualizador",
   [UserRole.Editor]: "Editor de registros",
-  [UserRole.Admin]: "Administrador",
+  [UserRole.Admin]: "Administrador de tecnologia",
 };
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
@@ -122,6 +122,7 @@ export enum ActivityAction {
   AccidentDelete = "accident.delete",
   UserRoleChange = "user.role_change",
   UserEmailChange = "user.email_change",
+  UserDelete = "user.delete",
   EditorRequestCreate = "editor_request.create",
   EditorRequestApprove = "editor_request.approve",
   EditorRequestReject = "editor_request.reject",
@@ -137,6 +138,7 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   [ActivityAction.AccidentDelete]: "Exclusão de acidente",
   [ActivityAction.UserRoleChange]: "Alteração de perfil",
   [ActivityAction.UserEmailChange]: "Alteração de e-mail",
+  [ActivityAction.UserDelete]: "Exclusão de usuário",
   [ActivityAction.EditorRequestCreate]: "Solicitação de editor",
   [ActivityAction.EditorRequestApprove]: "Aprovação de solicitação",
   [ActivityAction.EditorRequestReject]: "Rejeição de solicitação",
