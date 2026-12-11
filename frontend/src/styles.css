@@ -955,6 +955,41 @@ tbody tr:hover {
   overflow: auto;
 }
 
+.dialog--confirm {
+  width: min(420px, 100%);
+  max-height: none;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem 1.35rem;
+}
+
+.confirm-dialog-body {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.confirm-dialog-body h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.confirm-dialog-body .muted {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.confirm-dialog-body .error {
+  margin: 0.25rem 0 0;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .dialog-header {
   display: flex;
   justify-content: space-between;
