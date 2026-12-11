@@ -2,7 +2,7 @@
 
 Sistema local para organizar registros de **CAT (Comunicação de Acidente de Trabalho)** do **SOST (Saúde Ocupacional e Segurança do Trabalho)**, com login simples, formulários e dashboard mensal.
 
-A planilha legada em `spreadsheet/` serve apenas para o **seed inicial**. Depois disso, a entrada de dados é só pelo formulário.
+A planilha legada em `spreadsheet/` alimenta o **seed inicial** (`pnpm seed`). Depois disso, a entrada de dados é pelo formulário **ou** pela importação incremental na UI (**Registros → Importar planilha**), que analisa um `.xlsx` no mesmo formato, destaca duplicatas de Nº da CAT e só adiciona registros novos após revisão.
 
 ## Stack
 
@@ -79,7 +79,7 @@ pnpm run dev:web    # terminal 3 — frontend
 | Perfil (UI) | Código | Poderes |
 | --- | --- | --- |
 | Visualizador | `viewer` | Consulta dashboard, lista, filtros e detalhes. Sem criar/editar/excluir. |
-| Editor de registros | `editor` | Tudo do Visualizador + CRUD de acidentes (CATs). |
+| Editor de registros | `editor` | Tudo do Visualizador + CRUD de acidentes (CATs), inclusive importar planilha. |
 | Administrador de tecnologia | `admin` | Tudo do Editor + usuários (inclui exclusão), pedidos de editor e histórico de atividades. |
 
 - Cadastro público (`/register`) sempre cria **Visualizador**.
@@ -162,9 +162,20 @@ backend/         API NestJS (local: main.ts | Vercel: api/index.js)
 docs/            Lições de deploy (Vercel + Atlas)
 frontend/        App React
 shared/          Tipos/labels compartilhados
-spreadsheet/     Planilha fonte do seed
+spreadsheet/     Planilha fonte do seed (+ fixture opcional de importação manual)
 .github/         Workflows de CI
 ```
+
+## Importação de planilha (UI)
+
+Editor/Admin pode sincronizar CATs novas sem reexecutar o seed:
+
+1. Em **Registros**, abra **Importar planilha** (`/accidents/import`).
+2. Envie um `.xlsx` com a aba `Relatórios_CAT` (mesmo layout do seed).
+3. Revise o preview: novos ficam selecionados; Nº da CAT já cadastrado fica bloqueado (não atualiza o existente).
+4. Edite/remova linhas se precisar e confirme — os inseridos ficam com `source=import`.
+
+Para um arquivo de teste local com linhas fictícias + uma CAT duplicada: `spreadsheet/import-teste-manual.xlsx` (gere de novo com `pnpm --filter @sost/backend exec ts-node scripts/build-import-teste-manual.ts` se precisar).
 
 ## Observações
 
