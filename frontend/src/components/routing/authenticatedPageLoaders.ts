@@ -6,6 +6,8 @@ export const authenticatedPageLoaders = {
   '/': () => import('../../features/dashboard/DashboardPage'),
   '/accidents': () => import('../../features/accidents/AccidentsPage'),
   '/accidents/new': () => import('../../features/accidents/AccidentFormPage'),
+  '/accidents/import': () =>
+    import('../../features/accidents/import/AccidentImportPage'),
   '/profile': () => import('../../features/users/ProfilePage'),
   '/users': () => import('../../features/users/UsersPage'),
   '/admin/requests': () => import('../../features/admin/AdminRequestsPage'),

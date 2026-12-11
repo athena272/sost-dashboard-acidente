@@ -4,6 +4,8 @@ import { ActivityLogsModule } from '../activity-logs/activity-logs.module';
 import { Accident, AccidentSchema } from './accident.schema';
 import { AccidentsController } from './accidents.controller';
 import { AccidentsService } from './accidents.service';
+import { AccidentImportController } from './import/accident-import.controller';
+import { AccidentImportService } from './import/accident-import.service';
 
 @Module({
   imports: [
@@ -12,8 +14,8 @@ import { AccidentsService } from './accidents.service';
     ]),
     ActivityLogsModule,
   ],
-  controllers: [AccidentsController],
-  providers: [AccidentsService],
+  controllers: [AccidentImportController, AccidentsController],
+  providers: [AccidentsService, AccidentImportService],
   exports: [AccidentsService, MongooseModule],
 })
 export class AccidentsModule {}

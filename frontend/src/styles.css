@@ -473,6 +473,18 @@ h3 {
   box-shadow: 0 8px 18px rgba(155, 44, 44, 0.28);
 }
 
+.btn.danger-outline {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.btn.danger-outline:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  box-shadow: none;
+}
+
 .table-wrap {
   overflow: auto;
 }
@@ -1177,6 +1189,123 @@ tbody tr:hover {
     justify-content: flex-end;
     padding: 1.5rem;
   }
+}
+
+.import-preview-table {
+  padding-top: 0.75rem;
+}
+
+.import-preview-scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.import-preview-scroll-x--top {
+  margin-bottom: 0.35rem;
+}
+
+.import-preview-scroll-x-spacer {
+  height: 1px;
+  pointer-events: none;
+}
+
+.import-preview-table .table-wrap {
+  overflow-x: auto;
+}
+
+.import-preview-table table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.import-preview-table .col-include,
+.import-preview-table .col-line,
+.import-preview-table .col-year,
+.import-preview-table .col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.import-preview-table .col-include {
+  text-align: center;
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
+}
+
+.import-preview-table .col-line {
+  text-align: right;
+  padding-left: 0.35rem;
+  padding-right: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.import-preview-table .col-status {
+  min-width: 8.5rem;
+  max-width: 12rem;
+}
+
+.import-preview-table .col-date,
+.import-preview-table .col-type {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.import-preview-table input,
+.import-preview-table select {
+  min-width: 7rem;
+  width: 100%;
+}
+
+.import-preview-table .col-year input {
+  min-width: 4.25rem;
+  width: 4.25rem;
+}
+
+.import-preview-table .col-date input {
+  min-width: 9.5rem;
+  width: 9.5rem;
+}
+
+.import-preview-table .col-type select {
+  min-width: 9rem;
+  width: auto;
+}
+
+.import-row-hint {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  max-width: 16rem;
+}
+
+.import-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.import-status--new {
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+  color: var(--ok);
+}
+
+.import-status--dup {
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+  color: var(--muted);
+}
+
+.import-status--invalid {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+  color: var(--danger);
+}
+
+.import-status--soft {
+  background: color-mix(in srgb, #b7791f 18%, transparent);
+  color: #92400e;
 }
 
 @media (prefers-reduced-motion: reduce) {

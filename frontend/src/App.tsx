@@ -24,6 +24,10 @@ const AccidentFormPage = lazyPage(
   authenticatedPageLoaders["/accidents/new"],
   "AccidentFormPage",
 );
+const AccidentImportPage = lazyPage(
+  authenticatedPageLoaders["/accidents/import"],
+  "AccidentImportPage",
+);
 const ProfilePage = lazyPage(authenticatedPageLoaders["/profile"], "ProfilePage");
 const UsersPage = lazyPage(authenticatedPageLoaders["/users"], "UsersPage");
 const AdminRequestsPage = lazyPage(
@@ -124,6 +128,14 @@ export function App() {
             element={
               <WriteRoute>
                 <AccidentFormPage />
+              </WriteRoute>
+            }
+          />
+          <Route
+            path="accidents/import"
+            element={
+              <WriteRoute>
+                <AccidentImportPage />
               </WriteRoute>
             }
           />

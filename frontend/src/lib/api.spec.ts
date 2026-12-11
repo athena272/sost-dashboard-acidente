@@ -44,4 +44,21 @@ describe('api', () => {
       status: 401,
     });
   });
+
+  it('does not force JSON Content-Type when body is FormData', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const body = new FormData();
+    body.append('file', new Blob(['x']), 'planilha.xlsx');
+    await api('/accidents/import/preview', { method: 'POST', body });
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const headers = new Headers(init.headers);
+    expect(headers.get('Content-Type')).toBeNull();
+  });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ClipboardList, Plus } from 'lucide-react';
+import { ClipboardList, FileUp, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { acronymLabel } from '@sost/shared';
 import { ClearFiltersButton } from '../../components/ClearFiltersButton';
@@ -206,10 +206,16 @@ export function AccidentsPage() {
             Filtrar
           </button>
           {canWriteAccidents ? (
-            <Link className="btn" to="/accidents/new">
-              <Plus size={16} strokeWidth={2} aria-hidden />
-              Novo registro
-            </Link>
+            <>
+              <Link className="btn" to="/accidents/new">
+                <Plus size={16} strokeWidth={2} aria-hidden />
+                Novo registro
+              </Link>
+              <Link className="btn secondary" to="/accidents/import">
+                <FileUp size={16} strokeWidth={2} aria-hidden />
+                Importar planilha
+              </Link>
+            </>
           ) : null}
           <ClearFiltersButton onClick={clearFilters} />
         </div>
