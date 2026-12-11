@@ -178,6 +178,15 @@ h3 {
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
+  /* Grid item default min-width:auto expands with wide tables and breaks centering. */
+  min-width: 0;
+  justify-self: center;
+  box-sizing: border-box;
+}
+
+/* Import review needs the full content width for the preview table. */
+.content:has(.import-page) {
+  max-width: none;
 }
 
 .app-footer {
@@ -1193,11 +1202,16 @@ tbody tr:hover {
 
 .import-preview-table {
   padding-top: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .import-preview-scroll-x {
   overflow-x: auto;
   overflow-y: hidden;
+  max-width: 100%;
 }
 
 .import-preview-scroll-x--top {
@@ -1211,11 +1225,19 @@ tbody tr:hover {
 
 .import-preview-table .table-wrap {
   overflow-x: auto;
+  max-width: 100%;
 }
 
 .import-preview-table table {
   width: max-content;
   min-width: 100%;
+}
+
+/* Keep review layout from stretching the app shell horizontally. */
+.stack:has(.import-preview-table) {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .import-preview-table .col-include,

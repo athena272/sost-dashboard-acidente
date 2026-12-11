@@ -117,7 +117,7 @@ export function AccidentImportPage() {
   }
 
   return (
-    <div className="stack">
+    <div className="stack import-page">
       <PageHeader
         icon={FileUp}
         title="Importar planilha"
