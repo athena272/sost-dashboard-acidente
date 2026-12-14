@@ -68,6 +68,11 @@ export async function api<T>(
     } catch {
       // ignore
     }
+    console.error('[SOST] Falha na API', {
+      path,
+      status: response.status,
+      details: message,
+    });
     throw new ApiError(message, response.status);
   }
 

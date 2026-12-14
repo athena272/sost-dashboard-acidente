@@ -81,6 +81,49 @@ describe('parseCatSpreadsheetBuffer', () => {
     expect(result.docs[0].victimName).toBe('João Teste');
     expect(result.docs[0].accidentType).toBe(AccidentType.Typical);
     expect(result.docs[0].source).toBe(AccidentSource.Import);
+    expect(result.docs[0].accidentTime).toBe('10:00');
+  });
+
+  it('normalizes Excel Date accidentTime so commit MaxLength(50) can pass', async () => {
+    const excelTime = new Date(1899, 11, 30, 12, 53, 32);
+    expect(String(excelTime).length).toBeGreaterThan(50);
+
+    const buffer = await buildMinimalWorkbookBuffer([
+      [
+        3,
+        'EBSERH',
+        '2024.999.003-0/01',
+        'Hora Excel',
+        'M',
+        null,
+        null,
+        null,
+        null,
+        new Date('2024-06-10'),
+        2024,
+        null,
+        excelTime,
+        null,
+        null,
+        'Típico',
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ],
+    ]);
+
+    const result = await parseCatSpreadsheetBuffer(buffer, {
+      source: AccidentSource.Import,
+    });
+    expect(result.docs).toHaveLength(1);
+    expect(result.docs[0].accidentTime).toBe('12:53:32');
+    expect(result.docs[0].accidentTime!.length).toBeLessThanOrEqual(50);
   });
 
   it('defaults source to seed for CLI compatibility', async () => {

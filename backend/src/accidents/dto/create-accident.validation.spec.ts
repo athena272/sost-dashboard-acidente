@@ -83,4 +83,36 @@ describe('ValidationPipe + CreateAccidentDto', () => {
       emissionYear: 2024,
     });
   });
+
+  it('keeps short clock accidentTime from the form', async () => {
+    const result = await validate({
+      company: 'EBSERH',
+      victimName: 'Maria Silva',
+      accidentDate: '2024-03-10',
+      emissionYear: 2024,
+      accidentType: AccidentType.Typical,
+      accidentTime: '08:15',
+    });
+    expect(result.accidentTime).toBe('08:15');
+  });
+
+  /**
+   * Regression: Excel time cells were serialized with Date.toString() (>50 chars)
+   * and import commit failed ValidationPipe MaxLength on accidentTime.
+   */
+  it('accepts Excel Date.toString() accidentTime and stores a short clock', async () => {
+    const longDateString =
+      'Sat Dec 30 1899 12:53:32 GMT-0306 (Horário Padrão de Brasília)';
+    expect(longDateString.length).toBeGreaterThan(50);
+
+    const result = await validate({
+      company: 'EBSERH',
+      victimName: 'Maria Silva',
+      accidentDate: '2024-03-10',
+      emissionYear: 2024,
+      accidentType: AccidentType.Typical,
+      accidentTime: longDateString,
+    });
+    expect(result.accidentTime).toBe('12:53:32');
+  });
 });

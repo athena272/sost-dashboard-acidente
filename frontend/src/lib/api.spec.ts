@@ -28,6 +28,7 @@ describe('api', () => {
   });
 
   it('keeps HTTP API error messages from the backend', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -43,6 +44,14 @@ describe('api', () => {
       message: 'Credenciais inválidas',
       status: 401,
     });
+    expect(errorSpy).toHaveBeenCalledWith(
+      '[SOST] Falha na API',
+      expect.objectContaining({
+        path: '/auth/login',
+        status: 401,
+        details: 'Credenciais inválidas',
+      }),
+    );
   });
 
   it('does not force JSON Content-Type when body is FormData', async () => {

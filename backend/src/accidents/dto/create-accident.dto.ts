@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
@@ -16,6 +16,7 @@ import {
   AccidentType,
   Sex,
 } from '@sost/shared';
+import { normalizeAccidentTime } from '../normalization';
 
 export class CreateAccidentDto {
   @IsOptional()
@@ -75,6 +76,7 @@ export class CreateAccidentDto {
   emissionDate?: string;
 
   @IsOptional()
+  @Transform(({ value }) => normalizeAccidentTime(value) ?? value)
   @IsString()
   @MaxLength(50)
   accidentTime?: string;
