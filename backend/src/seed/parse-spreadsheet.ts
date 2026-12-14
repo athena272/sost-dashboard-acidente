@@ -5,6 +5,7 @@ import { AccidentSource } from '@sost/shared';
 import { Accident } from '../accidents/accident.schema';
 import {
   isLikelyGarbageRow,
+  normalizeAccidentTime,
   normalizeAccidentType,
   normalizeSex,
   normalizeStatus,
@@ -144,7 +145,7 @@ export async function parseCatSpreadsheetBuffer(
         accidentDate: toOptionalDate(get(HEADERS.accidentDate)),
         emissionYear: toOptionalNumber(get(HEADERS.emissionYear)),
         emissionDate: toOptionalDate(get(HEADERS.emissionDate)),
-        accidentTime: normalizeText(get(HEADERS.accidentTime)),
+        accidentTime: normalizeAccidentTime(get(HEADERS.accidentTime)),
         bodyPart: normalizeText(get(HEADERS.bodyPart)),
         causingAgent: normalizeText(get(HEADERS.causingAgent)),
         accidentType,
