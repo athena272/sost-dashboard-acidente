@@ -11,6 +11,7 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { PaginationBar } from '../../components/pagination/PaginationBar';
 import { PaginationSummary } from '../../components/pagination/PaginationSummary';
 import { api } from '../../lib/api';
+import { ActivityDetailsCell } from './ActivityDetailsCell';
 import {
   DEFAULT_ACTIVITY_LIST_FILTERS,
   buildActivityListParams,
@@ -48,6 +49,7 @@ export function ActivityPage() {
   const [page, setPage] = useState(1);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   async function load(
     nextPage = page,
@@ -67,6 +69,7 @@ export function ActivityPage() {
       const result = await api<ListResponse>(`/activity-logs?${params}`);
       setData(result);
       setPage(nextPage);
+      setExpandedId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar');
     } finally {
@@ -177,7 +180,7 @@ export function ActivityPage() {
             total={data.total}
             summaryLabel="evento(s)"
           />
-          <table>
+          <table className="activity-table">
             <thead>
               <tr>
                 <th>Data</th>
@@ -188,26 +191,43 @@ export function ActivityPage() {
               </tr>
             </thead>
             <tbody>
-              {data.items.map((item) => (
-                <tr key={item._id}>
-                  <td>
-                    {item.createdAt
-                      ? new Date(item.createdAt).toLocaleString('pt-BR')
-                      : '—'}
-                  </td>
-                  <td>{ACTIVITY_ACTION_LABELS[item.action] ?? item.action}</td>
-                  <td>{item.actorUsername}</td>
-                  <td>
-                    {item.entityType}
-                    {item.entityId ? ` · ${item.entityId}` : ''}
-                  </td>
-                  <td>
-                    <code className="muted">
-                      {item.details ? JSON.stringify(item.details) : '—'}
-                    </code>
-                  </td>
-                </tr>
-              ))}
+              {data.items.map((item, index) => {
+                const expanded = expandedId === item._id;
+                return (
+                  <tr
+                    key={item._id}
+                    className={
+                      index % 2 === 1
+                        ? 'activity-data-row is-alt'
+                        : 'activity-data-row'
+                    }
+                  >
+                    <td>
+                      {item.createdAt
+                        ? new Date(item.createdAt).toLocaleString('pt-BR')
+                        : '—'}
+                    </td>
+                    <td>
+                      {ACTIVITY_ACTION_LABELS[item.action] ?? item.action}
+                    </td>
+                    <td>{item.actorUsername}</td>
+                    <td>
+                      {item.entityType}
+                      {item.entityId ? ` · ${item.entityId}` : ''}
+                    </td>
+                    <td>
+                      <ActivityDetailsCell
+                        itemId={item._id}
+                        details={item.details}
+                        expanded={expanded}
+                        onToggle={() =>
+                          setExpandedId(expanded ? null : item._id)
+                        }
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           <PaginationBar
