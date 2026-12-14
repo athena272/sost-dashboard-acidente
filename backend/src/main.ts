@@ -9,7 +9,7 @@ dotenv.config();
 
 async function bootstrap() {
   const app = await createNestApp();
-  const port = process.env.API_PORT || 3000;
+  const port = process.env.API_PORT || 4000;
   await app.listen(port);
   // eslint-disable-next-line no-console
   console.log(`API listening on http://localhost:${port}`);

@@ -65,7 +65,7 @@ pnpm run dev:api    # terminal 2 — backend
 pnpm run dev:web    # terminal 3 — frontend
 ```
 
-- API: http://localhost:3000
+- API: http://localhost:4000
 - Web: http://localhost:5173
 
 ### Credenciais padrão (`.env`)
