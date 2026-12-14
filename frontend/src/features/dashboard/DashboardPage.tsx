@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
   Legend,
   Line,
@@ -18,6 +16,8 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { api } from '../../lib/api';
 import { StatsAuditButton, StatsAuditDialog } from './StatsAuditDialog';
 import { KpiCard } from './KpiCard';
+import { CategoryAxisTick } from './CategoryAxisTick';
+import { ChartCard } from './ChartCard';
 import {
   CHART_COLORS,
   chartAxisTick,
@@ -299,7 +299,12 @@ export function DashboardPage() {
               <ResponsiveContainer>
                 <LineChart data={monthSeries}>
                   <CartesianGrid {...chartGridProps} />
-                  <XAxis dataKey="label" tick={chartAxisTick} />
+                  <XAxis
+                    dataKey="label"
+                    tick={<CategoryAxisTick textAnchor="middle" />}
+                    interval="preserveStartEnd"
+                    minTickGap={16}
+                  />
                   <YAxis allowDecimals={false} tick={chartAxisTick} />
                   <Tooltip contentStyle={chartTooltipStyle} />
                   <Legend />
@@ -319,16 +324,19 @@ export function DashboardPage() {
 
           <div className="grid-2">
             <ChartCard
+              chartId="byRole"
               title="Por função"
               data={data.byRole.map((i) => ({ name: i.key, count: i.count }))}
               onAudit={() => openAudit('byRole')}
             />
             <ChartCard
+              chartId="byCid"
               title={`Por ${acronymLabel('CID')}`}
               data={data.byCid.map((i) => ({ name: i.key, count: i.count }))}
               onAudit={() => openAudit('byCid')}
             />
             <ChartCard
+              chartId="byType"
               title="Por tipo de acidente"
               data={data.byType.map((i) => ({
                 name: labelType(i.key),
@@ -337,11 +345,13 @@ export function DashboardPage() {
               onAudit={() => openAudit('byType')}
             />
             <ChartCard
+              chartId="bySector"
               title="Por setor"
               data={data.bySector.map((i) => ({ name: i.key, count: i.count }))}
               onAudit={() => openAudit('bySector')}
             />
             <ChartCard
+              chartId="byBodyPart"
               title="Por parte do corpo"
               data={data.byBodyPart.map((i) => ({
                 name: i.key,
@@ -350,6 +360,7 @@ export function DashboardPage() {
               onAudit={() => openAudit('byBodyPart')}
             />
             <ChartCard
+              chartId="bySex"
               title="Por sexo"
               data={data.bySex.map((i) => ({
                 name: labelSex(i.key),
@@ -367,41 +378,6 @@ export function DashboardPage() {
         yearQuery={yearQuery}
         onClose={() => setAuditOpen(false)}
       />
-    </div>
-  );
-}
-
-function ChartCard({
-  title,
-  data,
-  onAudit,
-}: {
-  title: string;
-  data: { name: string; count: number }[];
-  onAudit: () => void;
-}) {
-  return (
-    <div className="card stack chart-card">
-      <div className="kpi-head">
-        <h2>{title}</h2>
-        <StatsAuditButton onClick={onAudit} />
-      </div>
-      <div style={{ width: '100%', height: 260 }}>
-        <ResponsiveContainer>
-          <BarChart data={data.slice(0, 10)} layout="vertical" margin={{ left: 24 }}>
-            <CartesianGrid {...chartGridProps} />
-            <XAxis type="number" allowDecimals={false} tick={chartAxisTick} />
-            <YAxis type="category" dataKey="name" width={120} tick={chartAxisTick} />
-            <Tooltip contentStyle={chartTooltipStyle} />
-            <Bar
-              dataKey="count"
-              name="Quantidade"
-              fill={CHART_COLORS.brand}
-              radius={[0, 6, 6, 0]}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
     </div>
   );
 }
