@@ -7,6 +7,11 @@ import { LoadingOverlay } from '../../../components/feedback/LoadingOverlay';
 import { useToast } from '../../../components/feedback/ToastContext';
 import { PageHeader } from '../../../components/layout/PageHeader';
 import { api } from '../../../lib/api';
+import {
+  IMPORT_COMMIT_USER_ERROR,
+  IMPORT_PREVIEW_USER_ERROR,
+  toUserFacingImportError,
+} from '../../../lib/userFacingApiError';
 import { ImportPreviewTable } from './ImportPreviewTable';
 import {
   canCommitImport,
@@ -62,7 +67,8 @@ export function AccidentImportPage() {
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao analisar a planilha');
+      console.error('[SOST] Falha ao analisar planilha', err);
+      setError(toUserFacingImportError(err, IMPORT_PREVIEW_USER_ERROR));
     } finally {
       setLoading(false);
     }
@@ -91,7 +97,8 @@ export function AccidentImportPage() {
       toast.success(`Importação concluída: ${parts.join(', ')}.`);
       navigate('/accidents');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha ao importar');
+      console.error('[SOST] Falha ao confirmar importação', err);
+      setError(toUserFacingImportError(err, IMPORT_COMMIT_USER_ERROR));
     } finally {
       setCommitting(false);
     }
