@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["gru1"],
   "framework": null,
   "installCommand": "cd .. && pnpm install",
   "buildCommand": "cd .. && pnpm --filter @sost/shared build && node backend/scripts/vendor-shared-for-vercel.cjs && pnpm --filter @sost/backend build",
