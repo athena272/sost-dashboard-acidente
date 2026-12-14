@@ -274,16 +274,21 @@ export function StatsAuditDialog({ open, trail, yearQuery, onClose }: Props) {
 
 export function StatsAuditButton({
   onClick,
+  id,
+  ariaLabel = 'Como chegamos nisto',
 }: {
   onClick: () => void;
+  id?: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
+      id={id}
       className="btn secondary audit-btn"
       type="button"
       onClick={onClick}
       title="Como chegamos nisto"
-      aria-label="Como chegamos nisto"
+      aria-label={ariaLabel}
     >
       Como chegamos nisto
     </button>
