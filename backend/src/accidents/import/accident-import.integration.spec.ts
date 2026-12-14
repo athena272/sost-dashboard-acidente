@@ -22,6 +22,7 @@ async function workbookWithRows(
     'Data do Acidente',
     'Ano de Emissão',
     'Tipo do Acidente',
+    'Hora do Acidente',
   ];
   sheet.addRow(headers);
   for (const row of dataRows) {
@@ -32,6 +33,7 @@ async function workbookWithRows(
       row.accidentDate,
       row.emissionYear,
       row.accidentType,
+      row.accidentTime,
     ]);
   }
   return Buffer.from(await workbook.xlsx.writeBuffer());
@@ -163,5 +165,52 @@ describe('AccidentImportService (integration)', () => {
 
     expect(result.inserted).toBe(1);
     expect(result.skippedDuplicate).toBe(1);
+  });
+
+  it('preview+commit accepts Excel Date accidentTime without MaxLength failure', async () => {
+    const excelTime = new Date(1899, 11, 30, 12, 53, 32);
+    const buffer = await workbookWithRows([
+      {
+        company: 'EBSERH',
+        catNumber: 'TIME-CAT-IMPORT-1',
+        victimName: 'Hora Excel',
+        accidentDate: new Date('2024-04-01'),
+        emissionYear: 2024,
+        accidentType: 'Típico',
+        accidentTime: excelTime,
+      },
+    ]);
+
+    const preview = await importService.preview({
+      buffer,
+      originalname: 'hora.xlsx',
+      mimetype:
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      size: buffer.length,
+    } as Express.Multer.File);
+
+    const selected = preview.rows.filter((row) => row.selected);
+    expect(selected).toHaveLength(1);
+    expect(selected[0].data.accidentTime).toBe('12:53:32');
+    expect(selected[0].data.accidentTime!.length).toBeLessThanOrEqual(50);
+
+    const result = await importService.commit(
+      selected.map((row) => ({
+        ...row.data,
+        company: row.data.company!,
+        victimName: row.data.victimName!,
+        accidentDate: row.data.accidentDate!,
+        emissionYear: row.data.emissionYear!,
+        accidentType: row.data.accidentType!,
+        clientRowId: row.clientRowId,
+      })),
+    );
+    expect(result.inserted).toBe(1);
+
+    const imported = await accidentModel
+      .findOne({ catNumber: 'TIME-CAT-IMPORT-1' })
+      .lean()
+      .exec();
+    expect(imported?.accidentTime).toBe('12:53:32');
   });
 });
